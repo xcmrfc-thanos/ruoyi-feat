@@ -1,0 +1,20 @@
+feat:
+  redis:
+    address: localhost:21001
+    password: aicall123
+    database: 0
+  mybatis:
+    path: mybatis/mybatis-config.xml
+ruoyi:
+  name: RuoYi-Feat
+  version: 3.9.2
+  demoEnabled: false
+  addressEnabled: false
+  profile: ./uploadPath
+  captchaType: math
+sa-token:
+  token-name: Authorization
+  token-prefix: Bearer
+  timeout: 2592000
+  is-share: false
+  is-log: false

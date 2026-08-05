@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Log4j2 configuration for ruoyi-feat-backend.
+
+  - Console:     real-time stdout, for dev / run-jar
+  - RollingFile: ./logs/ruoyi-feat.log, daily rotation, 50MB cap, keep 20 files
+  - Loggers:     com.ruoyi @ INFO; noisy framework packages (feat / oshi / quartz / hibernate / jboss)
+                 damped to WARN so Feat's AOT bootstrap and POI parsing don't drown the log
+-->
+<Configuration status="WARN">
+    <Appenders>
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
+        </Console>
+        <RollingFile name="RollingFile"
+                     fileName="logs/ruoyi-feat.log"
+                     filePattern="logs/ruoyi-feat-%d{yyyy-MM-dd}-%i.log.gz">
+            <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss.SSS} [%t] %-5level %logger{36} - %msg%n"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy/>
+                <SizeBasedTriggeringPolicy size="50MB"/>
+            </Policies>
+            <DefaultRolloverStrategy max="20"/>
+        </RollingFile>
+    </Appenders>
+
+    <Loggers>
+        <!-- Business code: full INFO -->
+        <Logger name="com.ruoyi" level="INFO"/>
+
+        <!-- Framework noise: only WARN+ -->
+        <Logger name="tech.smartboot" level="WARN"/>
+        <Logger name="com.github.oshi" level="WARN"/>
+        <Logger name="org.quartz" level="WARN"/>
+        <Logger name="org.apache.poi" level="WARN"/>
+        <Logger name="org.hibernate.validator" level="WARN"/>
+        <Logger name="org.jboss.logging" level="ERROR"/>
+
+        <Root level="INFO">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="RollingFile"/>
+        </Root>
+    </Loggers>
+</Configuration>
