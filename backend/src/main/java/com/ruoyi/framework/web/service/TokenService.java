@@ -7,6 +7,7 @@ import tech.smartboot.feat.cloud.annotation.Autowired;
 import tech.smartboot.feat.cloud.annotation.Bean;
 import cn.dev33.satoken.session.SaSession;
 import cn.dev33.satoken.stp.StpUtil;
+import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.utils.ServletUtils;
 import com.ruoyi.common.utils.StringUtils;
@@ -44,6 +45,7 @@ public class TokenService
         loginUser.setToken(token);
         setUserAgent(loginUser);
         SecurityUtils.setLoginUser(loginUser);
+        redisCache.setCacheObject(CacheConstants.LOGIN_TOKEN_KEY + token, loginUser);
         return token;
     }
 
@@ -74,6 +76,7 @@ public class TokenService
     {
         if (StringUtils.isNotEmpty(token))
         {
+            redisCache.deleteObject(CacheConstants.LOGIN_TOKEN_KEY + token);
             try
             {
                 StpUtil.logoutByTokenValue(token);

@@ -43,6 +43,9 @@ node_modules/
 ######################################################################
 # Logs & Misc
 docs/
+logs/
+data/
+uploadPath/
 *.log
 *.swp
 .DS_Store

@@ -83,6 +83,13 @@ public class SysUserOnlineController extends BaseController
     public AjaxResult forceLogout(@PathParam("tokenId") String tokenId)
     {
         redisCache.deleteObject(CacheConstants.LOGIN_TOKEN_KEY + tokenId);
+        try
+        {
+            cn.dev33.satoken.stp.StpUtil.logoutByTokenValue(tokenId);
+        }
+        catch (Exception ignored)
+        {
+        }
         return success();
     }
 }

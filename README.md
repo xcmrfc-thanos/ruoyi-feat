@@ -88,6 +88,7 @@
 | 调度 | Quartz | 2.3.2 |
 | Excel | Apache POI | 5.2.5 |
 | MySQL 驱动 | mysql-connector-j | 8.4.0 |
+| H2 嵌入式数据库 | h2（开箱即用默认） | 2.2.224 |
 
 ### 3.2 前端 `frontend/`
 
@@ -131,37 +132,77 @@ demo/ruoyi-feat/
 
 ## 5. 快速开始
 
-> 推荐环境：JDK 17+、Maven 3.8+、Node 14/16、MySQL 8.x。
+### 5.0 开箱即用（H2 + 内存缓存，零外部依赖）
 
-### 5.1 初始化数据库
-
-```bash
-mysql -u root -p
-CREATE DATABASE ry DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-USE ry;
-SOURCE sql/ry_20260417.sql;
-SOURCE sql/quartz.sql;
-```
-
-> 默认管理员账号：`admin / admin123`（参见 `ry_20260417.sql` 中 `sys_user` 初始数据）。
-
-### 5.2 启动后端
+默认配置无需安装 MySQL / Redis，启动时自动建表并灌入初始数据：
 
 ```bash
 cd backend
-# 数据库连接信息需在 mybatis-config.xml 或对应数据源配置中按本机情况调整
-mvn clean package -DskipTests
-java -jar target/ruoyi-feat-backend-3.9.2.jar
-# 默认端口参见 feat-cloud 配置（参考上游 RuoYi 行为为 8080 上下文）
+mvn clean package -DskipTests        # Maven 可跑在 JDK 8（Toolchains 自动用 JDK 17 编译）
+java -jar target/ruoyi-feat-backend-3.9.2.jar   # 运行需 JDK 17+
 ```
 
-### 5.3 启动前端
+- **数据库**：H2 文件模式，数据持久化到 `backend/data/ruoyi.mv.db`，重启不丢失。
+- **缓存**：进程内 ConcurrentHashMap（字典、配置、验证码、限流、Sa-Token 会话等全部内存）。
+- 首次启动自动执行 `sql/ry_20260417.sql` 建表 + 初始数据；后续启动检测到表已存在则跳过。
+- 默认管理员：`admin / admin123`。
+
+### 5.1 切换到 MySQL（可选）
+
+1. 初始化 MySQL 数据库：
+   ```bash
+   mysql -u root -p
+   CREATE DATABASE ry DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+   USE ry;
+   SOURCE sql/ry_20260417.sql;
+   SOURCE sql/quartz.sql;
+   ```
+2. 修改 `backend/src/main/resources/feat.yaml`：
+   ```yaml
+   mybatis:
+     path: mybatis/mybatis-config-mysql.xml   # 切换为 MySQL 数据源
+   ```
+3. 按 `mybatis-config-mysql.xml` 中的连接信息调整本机 MySQL 地址/密码。
+
+### 5.2 切换缓存到 Redis（可选）
+
+修改 `backend/src/main/resources/feat.yaml`：
+```yaml
+ruoyi:
+  cache:
+    mode: redis        # 默认 memory，多实例共享时切 redis
+feat:
+  redis:
+    address: 127.0.0.1:6379
+    password: ""
+    database: 0
+```
+
+> Redis 模式下对象经 fastjson2 序列化（WriteClassName/SupportAutoType 还原类型）。
+> `keys()` 使用本地 key 注册表，单实例完整可用；多实例仅匹配本机写入的 key。
+
+### 5.3 JDK 版本说明（Maven Toolchains）
+
+项目编译需要 JDK 17，但 Maven 本身可运行在 JDK 8 上：
+
+1. 创建 `~/.m2/toolchains.xml`（一次性配置）：
+   ```xml
+   <toolchains>
+     <toolchain>
+       <type>jdk</type>
+       <provides><version>17</version></provides>
+       <configuration><jdkHome>/path/to/jdk-17</jdkHome></configuration>
+     </toolchain>
+   </toolchains>
+   ```
+2. 直接 `mvn compile` 即可，Toolchains 自动 fork 到 JDK 17 编译，无需手动切 `JAVA_HOME`。
+
+### 5.4 启动前端
 
 ```bash
 cd frontend
 npm install
-# 开发环境默认代理到后端 8080，详见 vue.config.js
-npm run dev
+npm run dev    # 开发环境代理到后端 8080
 ```
 
 访问前端提示端口，使用 `admin / admin123` 登录。

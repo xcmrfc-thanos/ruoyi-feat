@@ -1,10 +1,3 @@
-feat:
-  redis:
-    address: localhost:21001
-    password: aicall123
-    database: 0
-  mybatis:
-    path: mybatis/mybatis-config.xml
 ruoyi:
   name: RuoYi-Feat
   version: 3.9.2
@@ -12,6 +5,17 @@ ruoyi:
   addressEnabled: false
   profile: ./uploadPath
   captchaType: math
+  cache:
+    # 缓存模式 内存 memory / redis
+    mode: memory
+feat:
+#  redis:
+#    address: localhost:21001
+#    username:
+#    password: aicall123
+#    database: 0
+  mybatis:
+    path: mybatis/mybatis-config-h2.xml
 sa-token:
   token-name: Authorization
   token-prefix: Bearer

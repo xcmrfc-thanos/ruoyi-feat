@@ -20,7 +20,7 @@ public class MapperXmlLoader {
     public void init() throws Exception {
         Configuration config = sessionFactory.getConfiguration();
         // Mapper XML 使用短类型别名（如 type="SysConfig"/"SysDept"），需注册 domain 包别名。
-        // AOT 生成的 Configuration 未读 mybatis-config.xml 的 <typeAliases>，故在此补注册。
+        // AOT 生成的 Configuration 未读 mybatis-config-h2.xml 的 <typeAliases>，故在此补注册。
         // 注意：SysUser/SysRole/SysMenu/SysDept/SysDictData/SysDictType 位于 common.core.domain.entity。
         config.getTypeAliasRegistry().registerAliases("com.ruoyi.system.domain");
         config.getTypeAliasRegistry().registerAliases("com.ruoyi.quartz.domain");

@@ -1,204 +1,184 @@
 package com.ruoyi.common.core.redis;
 
-import com.alibaba.fastjson2.JSON;
+import com.ruoyi.common.core.cache.ICacheService;
+import com.ruoyi.common.core.cache.MemoryCacheService;
+import com.ruoyi.common.core.cache.RedisCacheService;
 import tech.smartboot.feat.cloud.annotation.Bean;
+import tech.smartboot.feat.cloud.annotation.PostConstruct;
+import tech.smartboot.feat.cloud.annotation.Value;
+import tech.smartboot.redisun.Redisun;
 
-import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Pattern;
 
 /**
- * Single-node cache facade used until the Redisun client supports this
- * installation's authenticated Redis protocol.
+ * 缓存门面（委托器）。
+ *
+ * <p>消费者统一注入 {@link RedisCache}，由其在 @PostConstruct 阶段按
+ * {@code ruoyi.cache.mode}（feat.yaml）选择后端：</p>
+ * <ul>
+ *   <li>{@code memory}（默认）→ {@link MemoryCacheService}，进程内 ConcurrentHashMap，零依赖。</li>
+ *   <li>{@code redis} → {@link RedisCacheService}，基于 Redisun，多实例共享。</li>
+ * </ul>
+ *
+ * <p>历史名称保留为 RedisCache 以避免消费者大量改动；实际后端由配置决定。</p>
  */
 @Bean
-public class RedisCache {
-    private final Map<String, Entry> store = new ConcurrentHashMap<>();
+public class RedisCache implements ICacheService {
 
-    private static final class Entry {
-        final Object value;
-        final long expireAt;
+    @Value("${ruoyi.cache.mode:memory}")
+    private String cacheMode;
 
-        Entry(Object value, long expireAt) {
-            this.value = value;
-            this.expireAt = expireAt;
-        }
+    @Value("${feat.redis.address:127.0.0.1:6379}")
+    private String redisAddress;
 
-        boolean isExpired() {
-            return expireAt > 0 && System.currentTimeMillis() > expireAt;
+    @Value("${feat.redis.password:}")
+    private String redisPassword;
+
+    @Value("${feat.redis.database:0}")
+    private int redisDatabase;
+
+    private ICacheService backend;
+
+    public void setCacheMode(String cacheMode) {
+        this.cacheMode = cacheMode;
+    }
+
+    public void setRedisAddress(String redisAddress) {
+        this.redisAddress = redisAddress;
+    }
+
+    public void setRedisPassword(String redisPassword) {
+        this.redisPassword = redisPassword;
+    }
+
+    public void setRedisDatabase(int redisDatabase) {
+        this.redisDatabase = redisDatabase;
+    }
+
+    @PostConstruct
+    public void init() {
+        if ("redis".equalsIgnoreCase(cacheMode)) {
+            Redisun redisun = Redisun.create(opt -> {
+                opt.setAddress(redisAddress);
+                if (redisPassword != null && !redisPassword.isEmpty()) {
+                    opt.setPassword(redisPassword);
+                }
+                opt.setDatabase(redisDatabase);
+            });
+            backend = new RedisCacheService(redisun);
+            System.out.println("[RedisCache] mode=redis, address=" + redisAddress);
+        } else {
+            backend = new MemoryCacheService();
+            System.out.println("[RedisCache] mode=memory (in-process)");
         }
     }
 
-    private long toExpireAt(Integer timeout, TimeUnit unit) {
-        if (timeout == null) {
-            return 0L;
-        }
-        long millis = (unit == null ? TimeUnit.SECONDS : unit).toMillis(timeout.longValue());
-        return System.currentTimeMillis() + millis;
-    }
-
-    @SuppressWarnings("unchecked")
-    private <T> T get(String key) {
-        Entry entry = store.get(key);
-        if (entry == null) {
-            return null;
-        }
-        if (entry.isExpired()) {
-            store.remove(key, entry);
-            return null;
-        }
-        return (T) entry.value;
-    }
-
+    @Override
     public <T> void setCacheObject(String key, T value) {
-        setCacheObject(key, value, null, null);
+        backend.setCacheObject(key, value);
     }
 
+    @Override
     public <T> void setCacheObject(String key, T value, Integer timeout, TimeUnit unit) {
-        store.put(key, new Entry(value, toExpireAt(timeout, unit)));
+        backend.setCacheObject(key, value, timeout, unit);
     }
 
+    @Override
     public boolean expire(String key, long timeout) {
-        return expire(key, timeout, TimeUnit.SECONDS);
+        return backend.expire(key, timeout);
     }
 
+    @Override
     public boolean expire(String key, long timeout, TimeUnit unit) {
-        Entry entry = store.get(key);
-        if (entry == null || entry.isExpired()) {
-            return false;
-        }
-        long millis = (unit == null ? TimeUnit.SECONDS : unit).toMillis(timeout);
-        store.put(key, new Entry(entry.value, System.currentTimeMillis() + millis));
-        return true;
+        return backend.expire(key, timeout, unit);
     }
 
+    @Override
     public long getExpire(String key) {
-        Entry entry = store.get(key);
-        if (entry == null || entry.isExpired()) {
-            return 0L;
-        }
-        if (entry.expireAt == 0L) {
-            return -1L;
-        }
-        return Math.max(0L, (entry.expireAt - System.currentTimeMillis()) / 1000L);
+        return backend.getExpire(key);
     }
 
+    @Override
     public Boolean hasKey(String key) {
-        return get(key) != null;
+        return backend.hasKey(key);
     }
 
+    @Override
     public <T> T getCacheObject(String key) {
-        return get(key);
+        return backend.getCacheObject(key);
     }
 
+    @Override
     public boolean deleteObject(String key) {
-        return store.remove(key) != null;
+        return backend.deleteObject(key);
     }
 
+    @Override
     public boolean deleteObject(Collection<?> keys) {
-        if (keys == null || keys.isEmpty()) {
-            return false;
-        }
-        boolean changed = false;
-        for (Object key : keys) {
-            changed |= deleteObject(String.valueOf(key));
-        }
-        return changed;
+        return backend.deleteObject(keys);
     }
 
+    @Override
     public <T> long setCacheList(String key, List<T> dataList) {
-        List<T> value = dataList == null ? new ArrayList<>() : new ArrayList<>(dataList);
-        setCacheObject(key, value);
-        return value.size();
+        return backend.setCacheList(key, dataList);
     }
 
-    @SuppressWarnings("unchecked")
+    @Override
     public <T> List<T> getCacheList(String key) {
-        Object value = get(key);
-        return value instanceof List ? (List<T>) value : new ArrayList<>();
+        return backend.getCacheList(key);
     }
 
+    @Override
     public <T> Set<T> setCacheSet(String key, Set<T> dataSet) {
-        Set<T> value = dataSet == null ? new HashSet<>() : new HashSet<>(dataSet);
-        setCacheObject(key, value);
-        return value;
+        return backend.setCacheSet(key, dataSet);
     }
 
-    @SuppressWarnings("unchecked")
+    @Override
     public <T> Set<T> getCacheSet(String key) {
-        Object value = get(key);
-        return value instanceof Set ? (Set<T>) value : new HashSet<>();
+        return backend.getCacheSet(key);
     }
 
+    @Override
     public <T> void setCacheMap(String key, Map<String, T> dataMap) {
-        setCacheObject(key, dataMap == null ? new ConcurrentHashMap<>() : new ConcurrentHashMap<>(dataMap));
+        backend.setCacheMap(key, dataMap);
     }
 
-    @SuppressWarnings("unchecked")
+    @Override
     public <T> Map<String, T> getCacheMap(String key) {
-        Object value = get(key);
-        return value instanceof Map ? (Map<String, T>) value : new ConcurrentHashMap<>();
+        return backend.getCacheMap(key);
     }
 
+    @Override
     public <T> void setCacheMapValue(String key, String hashKey, T value) {
-        Map<String, T> map = getCacheMap(key);
-        map.put(hashKey, value);
-        setCacheMap(key, map);
+        backend.setCacheMapValue(key, hashKey, value);
     }
 
+    @Override
     public <T> T getCacheMapValue(String key, String hashKey) {
-        Map<String, T> map = getCacheMap(key);
-        return map.get(hashKey);
+        return backend.getCacheMapValue(key, hashKey);
     }
 
+    @Override
     public <T> List<T> getMultiCacheMapValue(String key, Collection<Object> hashKeys) {
-        Map<String, T> map = getCacheMap(key);
-        List<T> result = new ArrayList<>();
-        for (Object hashKey : hashKeys) {
-            result.add(map.get(String.valueOf(hashKey)));
-        }
-        return result;
+        return backend.getMultiCacheMapValue(key, hashKeys);
     }
 
+    @Override
     public boolean deleteCacheMapValue(String key, String hashKey) {
-        Map<String, Object> map = getCacheMap(key);
-        boolean changed = map.remove(hashKey) != null;
-        if (changed) {
-            setCacheMap(key, map);
-        }
-        return changed;
+        return backend.deleteCacheMapValue(key, hashKey);
     }
 
+    @Override
     public Collection<String> keys(String pattern) {
-        Pattern regex = Pattern.compile(toRegex(pattern));
-        List<String> matched = new ArrayList<>();
-        for (String key : store.keySet()) {
-            if (regex.matcher(key).matches() && hasKey(key)) {
-                matched.add(key);
-            }
-        }
-        return matched;
+        return backend.keys(pattern);
     }
 
-    private String toRegex(String pattern) {
-        StringBuilder regex = new StringBuilder();
-        for (char value : pattern.toCharArray()) {
-            if (value == '*') {
-                regex.append(".*");
-            } else {
-                regex.append(Pattern.quote(String.valueOf(value)));
-            }
-        }
-        return regex.toString();
-    }
-
+    @Override
     public String toJson(Object obj) {
-        return JSON.toJSONString(obj);
+        return backend.toJson(obj);
     }
 }

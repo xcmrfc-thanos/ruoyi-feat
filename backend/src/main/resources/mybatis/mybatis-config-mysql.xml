@@ -2,6 +2,11 @@
 <!DOCTYPE configuration
         PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-config.dtd">
+<!--
+  MySQL 数据源配置（可选）。
+  切换方式：将 feat.yaml 中 mybatis.path 改为 mybatis/mybatis-config-mysql.xml
+  并按 sql/ry_20260417.sql、sql/quartz.sql 初始化 MySQL 数据库。
+-->
 <configuration>
     <settings>
         <setting name="mapUnderscoreToCamelCase" value="true"/>
