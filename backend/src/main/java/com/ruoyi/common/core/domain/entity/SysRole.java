@@ -1,6 +1,7 @@
 package com.ruoyi.common.core.domain.entity;
 
 import java.util.Set;
+import com.alibaba.fastjson2.annotation.JSONField;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -62,6 +63,7 @@ public class SysRole extends BaseEntity
     private Long[] deptIds;
 
     /** 角色菜单权限 */
+    @JSONField(serialize = false)
     private Set<String> permissions;
 
     public SysRole()

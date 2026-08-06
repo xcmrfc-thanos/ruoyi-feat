@@ -12,7 +12,8 @@ import tech.smartboot.feat.core.server.HttpResponse;
 import java.util.List;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.RData;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.poi.ExcelUtil;
@@ -59,7 +60,7 @@ public class SysConfigController extends BaseController
      */
     @SaCheckPermission("system:config:query")
     @RequestMapping(value = "/{configId}", method = RequestMethod.GET)
-    public AjaxResult getInfo(@PathParam("configId") Long configId)
+    public RData<Object> getInfo(@PathParam("configId") Long configId)
     {
         return success(configService.selectConfigById(configId));
     }
@@ -68,7 +69,7 @@ public class SysConfigController extends BaseController
      * 根据参数键名查询参数值
      */
     @RequestMapping(value = "/configKey/{configKey}", method = RequestMethod.GET)
-    public AjaxResult getConfigKey(@PathParam("configKey") String configKey)
+    public R getConfigKey(@PathParam("configKey") String configKey)
     {
         return success(configService.selectConfigByKey(configKey));
     }
@@ -79,7 +80,7 @@ public class SysConfigController extends BaseController
     @SaCheckPermission("system:config:add")
     @Log(title = "参数管理", businessType = BusinessType.INSERT)
     @RequestMapping(method = RequestMethod.POST)
-    public AjaxResult add(SysConfig config)
+    public R add(SysConfig config)
     {
         if (!configService.checkConfigKeyUnique(config))
         {
@@ -95,7 +96,7 @@ public class SysConfigController extends BaseController
     @SaCheckPermission("system:config:edit")
     @Log(title = "参数管理", businessType = BusinessType.UPDATE)
     @RequestMapping(method = RequestMethod.PUT)
-    public AjaxResult edit(SysConfig config)
+    public R edit(SysConfig config)
     {
         if (!configService.checkConfigKeyUnique(config))
         {
@@ -111,7 +112,7 @@ public class SysConfigController extends BaseController
     @SaCheckPermission("system:config:remove")
     @Log(title = "参数管理", businessType = BusinessType.DELETE)
     @RequestMapping(value = "/{configIds}", method = RequestMethod.DELETE)
-    public AjaxResult remove(@PathParam("configIds") String configIds)
+    public R remove(@PathParam("configIds") String configIds)
     {
         configService.deleteConfigByIds(com.ruoyi.common.core.text.Convert.toLongArray(configIds));
         return success();
@@ -123,7 +124,7 @@ public class SysConfigController extends BaseController
     @SaCheckPermission("system:config:remove")
     @Log(title = "参数管理", businessType = BusinessType.CLEAN)
     @RequestMapping(value = "/refreshCache", method = RequestMethod.DELETE)
-    public AjaxResult refreshCache()
+    public R refreshCache()
     {
         configService.resetConfigCache();
         return success();

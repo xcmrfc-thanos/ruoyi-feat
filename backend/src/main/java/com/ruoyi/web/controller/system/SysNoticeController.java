@@ -12,7 +12,9 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import java.util.List;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.RData;
+import com.ruoyi.common.core.domain.result.NoticeListResult;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.core.text.Convert;
 import com.ruoyi.common.enums.BusinessType;
@@ -52,7 +54,7 @@ public class SysNoticeController extends BaseController
      * 根据通知公告编号获取详细信息
      */
     @RequestMapping(value = "/{noticeId}", method = RequestMethod.GET)
-    public AjaxResult getInfo(@PathParam("noticeId") Long noticeId)
+    public RData<Object> getInfo(@PathParam("noticeId") Long noticeId)
     {
         return success(noticeService.selectNoticeById(noticeId));
     }
@@ -63,7 +65,7 @@ public class SysNoticeController extends BaseController
     @SaCheckPermission("system:notice:add")
     @Log(title = "通知公告", businessType = BusinessType.INSERT)
     @RequestMapping(method = RequestMethod.POST)
-    public AjaxResult add(SysNotice notice)
+    public R add(SysNotice notice)
     {
         notice.setCreateBy(getUsername());
         return toAjax(noticeService.insertNotice(notice));
@@ -75,7 +77,7 @@ public class SysNoticeController extends BaseController
     @SaCheckPermission("system:notice:edit")
     @Log(title = "通知公告", businessType = BusinessType.UPDATE)
     @RequestMapping(method = RequestMethod.PUT)
-    public AjaxResult edit(SysNotice notice)
+    public R edit(SysNotice notice)
     {
         notice.setUpdateBy(getUsername());
         return toAjax(noticeService.updateNotice(notice));
@@ -85,13 +87,15 @@ public class SysNoticeController extends BaseController
      * 首页顶部公告列表（返回全部正常公告，带当前用户已读标记，最多5条）
      */
     @RequestMapping(value = "/listTop", method = RequestMethod.GET)
-    public AjaxResult listTop()
+    public NoticeListResult listTop()
     {
         Long userId = getUserId();
         List<SysNotice> list = noticeReadService.selectNoticeListWithReadStatus(userId, 5);
         long unreadCount = list.stream().filter(n -> !n.getIsRead()).count();
-        AjaxResult result = AjaxResult.success(list);
-        result.put("unreadCount", unreadCount);
+        NoticeListResult result = new NoticeListResult();
+        result.success();
+        result.setData(list);
+        result.setUnreadCount(unreadCount);
         return result;
     }
 
@@ -99,7 +103,7 @@ public class SysNoticeController extends BaseController
      * 标记公告已读
      */
     @RequestMapping(value = "/markRead", method = RequestMethod.POST)
-    public AjaxResult markRead(HttpRequest request)
+    public R markRead(HttpRequest request)
     {
         Long noticeId = Convert.toLong(request.getParameter("noticeId"));
         Long userId = getUserId();
@@ -111,7 +115,7 @@ public class SysNoticeController extends BaseController
      * 批量标记已读
      */
     @RequestMapping(value = "/markReadAll", method = RequestMethod.POST)
-    public AjaxResult markReadAll(HttpRequest request)
+    public R markReadAll(HttpRequest request)
     {
         String ids = request.getParameter("ids");
         Long userId = getUserId();
@@ -140,7 +144,7 @@ public class SysNoticeController extends BaseController
     @SaCheckPermission("system:notice:remove")
     @Log(title = "通知公告", businessType = BusinessType.DELETE)
     @RequestMapping(value = "/{noticeIds}", method = RequestMethod.DELETE)
-    public AjaxResult remove(@PathParam("noticeIds") String noticeIds)
+    public R remove(@PathParam("noticeIds") String noticeIds)
     {
         Long[] noticeIdArr = com.ruoyi.common.core.text.Convert.toLongArray(noticeIds);
         noticeReadService.deleteByNoticeIds(noticeIdArr);

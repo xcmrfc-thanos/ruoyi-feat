@@ -15,7 +15,9 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import com.ruoyi.common.config.RuoYiConfig;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.result.UploadResult;
+import com.ruoyi.common.core.domain.result.UploadsResult;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.file.FileUploadUtils;
 import com.ruoyi.common.utils.file.FileUtils;
@@ -72,26 +74,27 @@ public class CommonController
      * 通用上传请求（单个）
      */
     @RequestMapping(value = "/upload", method = RequestMethod.POST)
-    public AjaxResult uploadFile(HttpRequest request) throws Exception
+    public UploadResult uploadFile(HttpRequest request) throws Exception
     {
         try
         {
             Part file = request.getPart("file");
-            // 上传文件路径
             String filePath = RuoYiConfig.getUploadPath();
-            // 上传并返回新文件名称
             String fileName = FileUploadUtils.upload(filePath, file);
             String url = serverConfig.getUrl() + fileName;
-            AjaxResult ajax = AjaxResult.success();
-            ajax.put("url", url);
-            ajax.put("fileName", fileName);
-            ajax.put("newFileName", FileUtils.getName(fileName));
-            ajax.put("originalFilename", file.getSubmittedFileName());
-            return ajax;
+            UploadResult result = new UploadResult();
+            result.success();
+            result.setUrl(url);
+            result.setFileName(fileName);
+            result.setNewFileName(FileUtils.getName(fileName));
+            result.setOriginalFilename(file.getSubmittedFileName());
+            return result;
         }
         catch (Exception e)
         {
-            return AjaxResult.error(e.getMessage());
+            UploadResult result = new UploadResult();
+            result.error(e.getMessage());
+            return result;
         }
     }
 
@@ -99,11 +102,10 @@ public class CommonController
      * 通用上传请求（多个）
      */
     @RequestMapping(value = "/uploads", method = RequestMethod.POST)
-    public AjaxResult uploadFiles(HttpRequest request) throws Exception
+    public UploadsResult uploadFiles(HttpRequest request) throws Exception
     {
         try
         {
-            // 上传文件路径
             String filePath = RuoYiConfig.getUploadPath();
             List<String> urls = new ArrayList<String>();
             List<String> fileNames = new ArrayList<String>();
@@ -112,12 +114,10 @@ public class CommonController
             Collection<Part> parts = request.getParts();
             for (Part file : parts)
             {
-                // 跳过普通表单字段
                 if (file.getSubmittedFileName() == null)
                 {
                     continue;
                 }
-                // 上传并返回新文件名称
                 String fileName = FileUploadUtils.upload(filePath, file);
                 String url = serverConfig.getUrl() + fileName;
                 urls.add(url);
@@ -125,16 +125,19 @@ public class CommonController
                 newFileNames.add(FileUtils.getName(fileName));
                 originalFilenames.add(file.getSubmittedFileName());
             }
-            AjaxResult ajax = AjaxResult.success();
-            ajax.put("urls", StringUtils.join(urls, FILE_DELIMITER));
-            ajax.put("fileNames", StringUtils.join(fileNames, FILE_DELIMITER));
-            ajax.put("newFileNames", StringUtils.join(newFileNames, FILE_DELIMITER));
-            ajax.put("originalFilenames", StringUtils.join(originalFilenames, FILE_DELIMITER));
-            return ajax;
+            UploadsResult result = new UploadsResult();
+            result.success();
+            result.setUrls(StringUtils.join(urls, FILE_DELIMITER));
+            result.setFileNames(StringUtils.join(fileNames, FILE_DELIMITER));
+            result.setNewFileNames(StringUtils.join(newFileNames, FILE_DELIMITER));
+            result.setOriginalFilenames(StringUtils.join(originalFilenames, FILE_DELIMITER));
+            return result;
         }
         catch (Exception e)
         {
-            return AjaxResult.error(e.getMessage());
+            UploadsResult result = new UploadsResult();
+            result.error(e.getMessage());
+            return result;
         }
     }
 

@@ -13,7 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.RData;
 import com.ruoyi.common.core.domain.entity.SysDictData;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
@@ -62,7 +63,7 @@ public class SysDictDataController extends BaseController
      */
     @SaCheckPermission("system:dict:query")
     @RequestMapping(value = "/{dictCode}", method = RequestMethod.GET)
-    public AjaxResult getInfo(@PathParam("dictCode") Long dictCode)
+    public RData<Object> getInfo(@PathParam("dictCode") Long dictCode)
     {
         return success(dictDataService.selectDictDataById(dictCode));
     }
@@ -71,7 +72,7 @@ public class SysDictDataController extends BaseController
      * 根据字典类型查询字典数据信息
      */
     @RequestMapping(value = "/type/{dictType}", method = RequestMethod.GET)
-    public AjaxResult dictType(@PathParam("dictType") String dictType)
+    public RData<Object> dictType(@PathParam("dictType") String dictType)
     {
         List<SysDictData> data = dictTypeService.selectDictDataByType(dictType);
         if (StringUtils.isNull(data))
@@ -87,7 +88,7 @@ public class SysDictDataController extends BaseController
     @SaCheckPermission("system:dict:add")
     @Log(title = "字典数据", businessType = BusinessType.INSERT)
     @RequestMapping(method = RequestMethod.POST)
-    public AjaxResult add(SysDictData dict)
+    public R add(SysDictData dict)
     {
         dict.setCreateBy(getUsername());
         return toAjax(dictDataService.insertDictData(dict));
@@ -99,7 +100,7 @@ public class SysDictDataController extends BaseController
     @SaCheckPermission("system:dict:edit")
     @Log(title = "字典数据", businessType = BusinessType.UPDATE)
     @RequestMapping(method = RequestMethod.PUT)
-    public AjaxResult edit(SysDictData dict)
+    public R edit(SysDictData dict)
     {
         dict.setUpdateBy(getUsername());
         return toAjax(dictDataService.updateDictData(dict));
@@ -111,7 +112,7 @@ public class SysDictDataController extends BaseController
     @SaCheckPermission("system:dict:remove")
     @Log(title = "字典类型", businessType = BusinessType.DELETE)
     @RequestMapping(value = "/{dictCodes}", method = RequestMethod.DELETE)
-    public AjaxResult remove(@PathParam("dictCodes") String dictCodes)
+    public R remove(@PathParam("dictCodes") String dictCodes)
     {
         dictDataService.deleteDictDataByIds(com.ruoyi.common.core.text.Convert.toLongArray(dictCodes));
         return success();

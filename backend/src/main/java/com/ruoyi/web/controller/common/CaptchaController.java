@@ -15,7 +15,7 @@ import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.annotation.RateLimiter;
 import com.ruoyi.common.enums.LimitType;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.result.CaptchaResult;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.common.utils.uuid.IdUtils;
 import com.ruoyi.system.service.ISysConfigService;
@@ -45,23 +45,22 @@ public class CaptchaController
     @RequestMapping(value = "/captchaImage", method = RequestMethod.GET)
     @RateLimiter(key = CacheConstants.RATE_LIMIT_KEY + "captcha", time = 60, count = 30, limitType = LimitType.IP)
     @Interceptors(RateLimiterInterceptor.class)
-    public AjaxResult getCode(HttpResponse response)
+    public CaptchaResult getCode(HttpResponse response)
     {
-        AjaxResult ajax = AjaxResult.success();
+        CaptchaResult result = new CaptchaResult();
+        result.success();
         boolean captchaEnabled = configService.selectCaptchaEnabled();
-        ajax.put("captchaEnabled", captchaEnabled);
+        result.setCaptchaEnabled(captchaEnabled);
         if (!captchaEnabled)
         {
-            return ajax;
+            return result;
         }
 
-        // 保存验证码信息
         String uuid = IdUtils.simpleUUID();
         String verifyKey = CacheConstants.CAPTCHA_CODE_KEY + uuid;
 
         String code;
         Captcha captcha;
-        // 生成验证码
         String captchaType = RuoYiConfig.getCaptchaType();
         if ("math".equals(captchaType))
         {
@@ -80,11 +79,10 @@ public class CaptchaController
 
         redisCache.setCacheObject(verifyKey, code, Constants.CAPTCHA_EXPIRATION, TimeUnit.MINUTES);
 
-        // easy-captcha toBase64() 返回 data:image/...;base64,xxxx，前端会自行拼接前缀，故剥离
         String base64 = captcha.toBase64();
         int comma = base64.indexOf(',');
-        ajax.put("uuid", uuid);
-        ajax.put("img", comma >= 0 ? base64.substring(comma + 1) : base64);
-        return ajax;
+        result.setUuid(uuid);
+        result.setImg(comma >= 0 ? base64.substring(comma + 1) : base64);
+        return result;
     }
 }

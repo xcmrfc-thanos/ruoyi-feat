@@ -13,7 +13,9 @@ import tech.smartboot.feat.core.server.HttpRequest;
 import java.util.List;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.RData;
+import com.ruoyi.common.core.domain.result.RoleDeptTreeResult;
 import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
@@ -76,7 +78,7 @@ public class SysRoleController extends BaseController
      */
     @SaCheckPermission("system:role:query")
     @RequestMapping(value = "/{roleId}", method = RequestMethod.GET)
-    public AjaxResult getInfo(@PathParam("roleId") Long roleId)
+    public RData<Object> getInfo(@PathParam("roleId") Long roleId)
     {
         roleService.checkRoleDataScope(roleId);
         return success(roleService.selectRoleById(roleId));
@@ -88,7 +90,7 @@ public class SysRoleController extends BaseController
     @SaCheckPermission("system:role:add")
     @Log(title = "角色管理", businessType = BusinessType.INSERT)
     @RequestMapping(method = RequestMethod.POST)
-    public AjaxResult add(SysRole role)
+    public R add(SysRole role)
     {
         if (!roleService.checkRoleNameUnique(role))
         {
@@ -109,7 +111,7 @@ public class SysRoleController extends BaseController
     @SaCheckPermission("system:role:edit")
     @Log(title = "角色管理", businessType = BusinessType.UPDATE)
     @RequestMapping(method = RequestMethod.PUT)
-    public AjaxResult edit(SysRole role)
+    public R edit(SysRole role)
     {
         roleService.checkRoleAllowed(role);
         roleService.checkRoleDataScope(role.getRoleId());
@@ -138,7 +140,7 @@ public class SysRoleController extends BaseController
     @SaCheckPermission("system:role:edit")
     @Log(title = "角色管理", businessType = BusinessType.UPDATE)
     @RequestMapping(value = "/dataScope", method = RequestMethod.PUT)
-    public AjaxResult dataScope(SysRole role)
+    public R dataScope(SysRole role)
     {
         roleService.checkRoleAllowed(role);
         roleService.checkRoleDataScope(role.getRoleId());
@@ -151,7 +153,7 @@ public class SysRoleController extends BaseController
     @SaCheckPermission("system:role:edit")
     @Log(title = "角色管理", businessType = BusinessType.UPDATE)
     @RequestMapping(value = "/changeStatus", method = RequestMethod.PUT)
-    public AjaxResult changeStatus(SysRole role)
+    public R changeStatus(SysRole role)
     {
         roleService.checkRoleAllowed(role);
         roleService.checkRoleDataScope(role.getRoleId());
@@ -165,7 +167,7 @@ public class SysRoleController extends BaseController
     @SaCheckPermission("system:role:remove")
     @Log(title = "角色管理", businessType = BusinessType.DELETE)
     @RequestMapping(value = "/{roleIds}", method = RequestMethod.DELETE)
-    public AjaxResult remove(@PathParam("roleIds") String roleIds)
+    public R remove(@PathParam("roleIds") String roleIds)
     {
         return toAjax(roleService.deleteRoleByIds(com.ruoyi.common.core.text.Convert.toLongArray(roleIds)));
     }
@@ -175,7 +177,7 @@ public class SysRoleController extends BaseController
      */
     @SaCheckPermission("system:role:query")
     @RequestMapping(value = "/optionselect", method = RequestMethod.GET)
-    public AjaxResult optionselect()
+    public RData<Object> optionselect()
     {
         return success(roleService.selectRoleAll());
     }
@@ -210,7 +212,7 @@ public class SysRoleController extends BaseController
     @SaCheckPermission("system:role:edit")
     @Log(title = "角色管理", businessType = BusinessType.GRANT)
     @RequestMapping(value = "/authUser/cancel", method = RequestMethod.PUT)
-    public AjaxResult cancelAuthUser(SysUserRole userRole)
+    public R cancelAuthUser(SysUserRole userRole)
     {
         return toAjax(roleService.deleteAuthUser(userRole));
     }
@@ -221,7 +223,7 @@ public class SysRoleController extends BaseController
     @SaCheckPermission("system:role:edit")
     @Log(title = "角色管理", businessType = BusinessType.GRANT)
     @RequestMapping(value = "/authUser/cancelAll", method = RequestMethod.PUT)
-    public AjaxResult cancelAuthUserAll(HttpRequest request)
+    public R cancelAuthUserAll(HttpRequest request)
     {
         Long roleId = com.ruoyi.common.core.text.Convert.toLong(request.getParameter("roleId"));
         Long[] userIdsArr = com.ruoyi.common.core.text.Convert.toLongArray(request.getParameter("userIds"));
@@ -234,7 +236,7 @@ public class SysRoleController extends BaseController
     @SaCheckPermission("system:role:edit")
     @Log(title = "角色管理", businessType = BusinessType.GRANT)
     @RequestMapping(value = "/authUser/selectAll", method = RequestMethod.PUT)
-    public AjaxResult selectAuthUserAll(HttpRequest request)
+    public R selectAuthUserAll(HttpRequest request)
     {
         Long roleId = com.ruoyi.common.core.text.Convert.toLong(request.getParameter("roleId"));
         Long[] userIdsArr = com.ruoyi.common.core.text.Convert.toLongArray(request.getParameter("userIds"));
@@ -247,11 +249,12 @@ public class SysRoleController extends BaseController
      */
     @SaCheckPermission("system:role:query")
     @RequestMapping(value = "/deptTree/{roleId}", method = RequestMethod.GET)
-    public AjaxResult deptTree(@PathParam("roleId") Long roleId)
+    public RoleDeptTreeResult deptTree(@PathParam("roleId") Long roleId)
     {
-        AjaxResult ajax = AjaxResult.success();
-        ajax.put("checkedKeys", deptService.selectDeptListByRoleId(roleId));
-        ajax.put("depts", deptService.selectDeptTreeList(new SysDept()));
-        return ajax;
+        RoleDeptTreeResult result = new RoleDeptTreeResult();
+        result.success();
+        result.setCheckedKeys(deptService.selectDeptListByRoleId(roleId));
+        result.setDepts(deptService.selectDeptTreeList(new SysDept()));
+        return result;
     }
 }

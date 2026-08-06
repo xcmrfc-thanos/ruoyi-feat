@@ -12,7 +12,7 @@ import tech.smartboot.feat.core.server.HttpResponse;
 import java.util.List;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.poi.ExcelUtil;
@@ -58,7 +58,7 @@ public class SysLogininforController extends BaseController
     @SaCheckPermission("monitor:logininfor:remove")
     @Log(title = "登录日志", businessType = BusinessType.DELETE)
     @RequestMapping(value = "/{infoIds}", method = RequestMethod.DELETE)
-    public AjaxResult remove(@PathParam("infoIds") String infoIds)
+    public R remove(@PathParam("infoIds") String infoIds)
     {
         return toAjax(logininforService.deleteLogininforByIds(com.ruoyi.common.core.text.Convert.toLongArray(infoIds)));
     }
@@ -66,7 +66,7 @@ public class SysLogininforController extends BaseController
     @SaCheckPermission("monitor:logininfor:remove")
     @Log(title = "登录日志", businessType = BusinessType.CLEAN)
     @RequestMapping(value = "/clean", method = RequestMethod.DELETE)
-    public AjaxResult clean()
+    public R clean()
     {
         logininforService.cleanLogininfor();
         return success();
@@ -75,7 +75,7 @@ public class SysLogininforController extends BaseController
     @SaCheckPermission("monitor:logininfor:unlock")
     @Log(title = "账户解锁", businessType = BusinessType.OTHER)
     @RequestMapping(value = "/unlock/{userName}", method = RequestMethod.GET)
-    public AjaxResult unlock(@PathParam("userName") String userName)
+    public R unlock(@PathParam("userName") String userName)
     {
         passwordService.clearLoginRecordCache(userName);
         return success();

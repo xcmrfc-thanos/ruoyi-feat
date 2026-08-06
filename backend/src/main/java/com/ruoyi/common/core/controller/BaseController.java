@@ -6,7 +6,8 @@ import org.slf4j.LoggerFactory;
 import com.github.pagehelper.PageHelper;
 import com.github.pagehelper.PageInfo;
 import com.ruoyi.common.constant.HttpStatus;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.RData;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.core.page.PageDomain;
 import com.ruoyi.common.core.page.TableDataInfo;
@@ -71,69 +72,69 @@ public class BaseController
     /**
      * 返回成功
      */
-    public AjaxResult success()
+    public R success()
     {
-        return AjaxResult.success();
+        return R.ok();
     }
 
     /**
      * 返回失败消息
      */
-    public AjaxResult error()
+    public R error()
     {
-        return AjaxResult.error();
+        return R.fail();
     }
 
     /**
      * 返回成功消息
      */
-    public AjaxResult success(String message)
+    public R success(String message)
     {
-        return AjaxResult.success(message);
+        return R.ok(message);
     }
-    
+
     /**
-     * 返回成功消息
+     * 返回成功数据
      */
-    public AjaxResult success(Object data)
+    public RData<Object> success(Object data)
     {
-        return AjaxResult.success(data);
+        return RData.ok(data);
     }
 
     /**
      * 返回失败消息
      */
-    public AjaxResult error(String message)
+    public R error(String message)
     {
-        return AjaxResult.error(message);
+        return R.fail(message);
     }
 
     /**
      * 返回警告消息
      */
-    public AjaxResult warn(String message)
+    public R warn(String message)
     {
-        return AjaxResult.warn(message);
+        return R.warn(message);
     }
 
     /**
      * 响应返回结果
-     * 
+     *
      * @param rows 影响行数
      * @return 操作结果
      */
-    protected AjaxResult toAjax(int rows)
+    protected R toAjax(int rows)
     {
-        return rows > 0 ? AjaxResult.success() : AjaxResult.error();
+        return rows > 0 ? R.ok() : R.fail();
     }
 
     /**
      * 响应返回结果
-     * 
+     *
      * @param result 结果
      * @return 操作结果
      */
-    protected AjaxResult toAjax(boolean result)
+    protected R toAjax(boolean result)
     {
         return result ? success() : error();
     }

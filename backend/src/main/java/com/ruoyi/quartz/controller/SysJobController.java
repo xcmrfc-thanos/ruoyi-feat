@@ -14,7 +14,8 @@ import org.quartz.SchedulerException;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.RData;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.exception.job.TaskException;
@@ -68,7 +69,7 @@ public class SysJobController extends BaseController
      */
     @SaCheckPermission("monitor:job:query")
     @RequestMapping(value = "/{jobId}", method = RequestMethod.GET)
-    public AjaxResult getInfo(@PathParam("jobId") Long jobId)
+    public RData<Object> getInfo(@PathParam("jobId") Long jobId)
     {
         return success(jobService.selectJobById(jobId));
     }
@@ -79,7 +80,7 @@ public class SysJobController extends BaseController
     @SaCheckPermission("monitor:job:add")
     @Log(title = "定时任务", businessType = BusinessType.INSERT)
     @RequestMapping(method = RequestMethod.POST)
-    public AjaxResult add(SysJob job) throws SchedulerException, TaskException
+    public R add(SysJob job) throws SchedulerException, TaskException
     {
         if (!CronUtils.isValid(job.getCronExpression()))
         {
@@ -115,7 +116,7 @@ public class SysJobController extends BaseController
     @SaCheckPermission("monitor:job:edit")
     @Log(title = "定时任务", businessType = BusinessType.UPDATE)
     @RequestMapping(method = RequestMethod.PUT)
-    public AjaxResult edit(SysJob job) throws SchedulerException, TaskException
+    public R edit(SysJob job) throws SchedulerException, TaskException
     {
         if (!CronUtils.isValid(job.getCronExpression()))
         {
@@ -151,7 +152,7 @@ public class SysJobController extends BaseController
     @SaCheckPermission("monitor:job:changeStatus")
     @Log(title = "定时任务", businessType = BusinessType.UPDATE)
     @RequestMapping(value = "/changeStatus", method = RequestMethod.PUT)
-    public AjaxResult changeStatus(SysJob job) throws SchedulerException
+    public R changeStatus(SysJob job) throws SchedulerException
     {
         SysJob newJob = jobService.selectJobById(job.getJobId());
         newJob.setStatus(job.getStatus());
@@ -164,7 +165,7 @@ public class SysJobController extends BaseController
     @SaCheckPermission("monitor:job:changeStatus")
     @Log(title = "定时任务", businessType = BusinessType.UPDATE)
     @RequestMapping(value = "/run", method = RequestMethod.PUT)
-    public AjaxResult run(SysJob job) throws SchedulerException
+    public R run(SysJob job) throws SchedulerException
     {
         boolean result = jobService.run(job);
         return result ? success() : error("任务不存在或已过期！");
@@ -176,7 +177,7 @@ public class SysJobController extends BaseController
     @SaCheckPermission("monitor:job:remove")
     @Log(title = "定时任务", businessType = BusinessType.DELETE)
     @RequestMapping(value = "/{jobIds}", method = RequestMethod.DELETE)
-    public AjaxResult remove(@PathParam("jobIds") String jobIds) throws SchedulerException
+    public R remove(@PathParam("jobIds") String jobIds) throws SchedulerException
     {
         jobService.deleteJobByIds(com.ruoyi.common.core.text.Convert.toLongArray(jobIds));
         return success();

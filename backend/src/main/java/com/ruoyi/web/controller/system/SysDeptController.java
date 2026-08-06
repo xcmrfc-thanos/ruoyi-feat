@@ -14,7 +14,8 @@ import org.apache.commons.lang3.ArrayUtils;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.RData;
 import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.StringUtils;
@@ -38,7 +39,7 @@ public class SysDeptController extends BaseController
      */
     @SaCheckPermission("system:dept:list")
     @RequestMapping(value = "/list", method = RequestMethod.GET)
-    public AjaxResult list(SysDept dept)
+    public RData<Object> list(SysDept dept)
     {
         List<SysDept> depts = deptService.selectDeptList(dept);
         return success(depts);
@@ -49,7 +50,7 @@ public class SysDeptController extends BaseController
      */
     @SaCheckPermission("system:dept:list")
     @RequestMapping(value = "/list/exclude/{deptId}", method = RequestMethod.GET)
-    public AjaxResult excludeChild(@PathParam("deptId") Long deptId)
+    public RData<Object> excludeChild(@PathParam("deptId") Long deptId)
     {
         List<SysDept> depts = deptService.selectDeptList(new SysDept());
         depts.removeIf(d -> d.getDeptId().intValue() == deptId || ArrayUtils.contains(StringUtils.split(d.getAncestors(), ","), deptId + ""));
@@ -61,7 +62,7 @@ public class SysDeptController extends BaseController
      */
     @SaCheckPermission("system:dept:query")
     @RequestMapping(value = "/{deptId}", method = RequestMethod.GET)
-    public AjaxResult getInfo(@PathParam("deptId") Long deptId)
+    public RData<Object> getInfo(@PathParam("deptId") Long deptId)
     {
         deptService.checkDeptDataScope(deptId);
         return success(deptService.selectDeptById(deptId));
@@ -73,7 +74,7 @@ public class SysDeptController extends BaseController
     @SaCheckPermission("system:dept:add")
     @Log(title = "部门管理", businessType = BusinessType.INSERT)
     @RequestMapping(method = RequestMethod.POST)
-    public AjaxResult add(SysDept dept)
+    public R add(SysDept dept)
     {
         if (!deptService.checkDeptNameUnique(dept))
         {
@@ -89,7 +90,7 @@ public class SysDeptController extends BaseController
     @SaCheckPermission("system:dept:edit")
     @Log(title = "部门管理", businessType = BusinessType.UPDATE)
     @RequestMapping(method = RequestMethod.PUT)
-    public AjaxResult edit(SysDept dept)
+    public R edit(SysDept dept)
     {
         Long deptId = dept.getDeptId();
         deptService.checkDeptDataScope(deptId);
@@ -115,7 +116,7 @@ public class SysDeptController extends BaseController
     @SaCheckPermission("system:dept:edit")
     @Log(title = "保存部门排序", businessType = BusinessType.UPDATE)
     @RequestMapping(value = "/updateSort", method = RequestMethod.PUT)
-    public AjaxResult updateSort(com.alibaba.fastjson2.JSONObject params)
+    public R updateSort(com.alibaba.fastjson2.JSONObject params)
     {
         String[] deptIds = params.getString("deptIds").split(",");
         String[] orderNums = params.getString("orderNums").split(",");
@@ -129,7 +130,7 @@ public class SysDeptController extends BaseController
     @SaCheckPermission("system:dept:remove")
     @Log(title = "部门管理", businessType = BusinessType.DELETE)
     @RequestMapping(value = "/{deptId}", method = RequestMethod.DELETE)
-    public AjaxResult remove(@PathParam("deptId") Long deptId)
+    public R remove(@PathParam("deptId") Long deptId)
     {
         if (deptService.hasChildByDeptId(deptId))
         {

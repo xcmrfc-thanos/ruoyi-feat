@@ -4,7 +4,7 @@
 
 - **前端**：完整复用 RuoYi-Vue v3.9.2 官方前端（Vue 2.6.12 + Element UI 2.15.14），**未做任何改动**，后端仅对齐 REST 契约。
 - **后端**：使用 `smartboot/feat`（轻量 AOT、非 Servlet、零反射的国产 Java Web 框架）重写，对外暴露与 RuoYi-Vue 一致的接口行为。
-- **数据库**：沿用 RuoYi 原版 MySQL Schema（`ry_*` 表 + Quartz 表）。
+- **数据库**：默认 MySQL 8.x（沿用 RuoYi 原版 `ry_*` 表 + Quartz 表），可选切换 H2 嵌入式（零外部依赖）。
 - **目标**：在 **无 Spring 生态** 的 AOT 框架上平移落地 RuoYi-Vue 的 18 项内置功能与主要横切能力，验证功能与契约可对等。
 
 ---
@@ -19,7 +19,7 @@
 | 横切 | Spring AOP 自动织入 | `@Interceptors` 注解逐方法声明 |
 | 启动 | Spring Boot 打包 / Tomcat | Feat 内嵌 HTTP Server |
 | 前端 | Vue 2.6.12 + Element UI 2.15.14 | **同左，不动** |
-| 数据库 | MySQL 8.x（`ry_*` + `QRTZ_*`） | MySQL 8.x（沿用 ry schema） |
+| 数据库 | MySQL 8.x（`ry_*` + `QRTZ_*`） | MySQL 8.x（默认，沿用 ry schema）/ H2 嵌入式（可选） |
 | 版本号 | 3.9.2 | 3.9.2（保持与上游对齐） |
 
 > 上游 RuoYi-Vue 同时维护 Spring Boot 2.x / 3.x / 4.x 三条分支；本工程改造的源是 master（4.x + JDK 17）。
@@ -81,7 +81,7 @@
 | 分页 | PageHelper（无 Spring 启动器） | 6.1.0 |
 | 鉴权 | Sa-Token Core | 1.39.0 |
 | JSON | fastjson2 | 2.0.64 |
-| 校验 | Hibernate Validator + Jakarta EL | 8.0.1 / 4.0.2 |
+| 校验 | Hibernate Validator + Jakarta EL | 7.0.5 / 4.0.2 |
 | 工具 | Hutool | 5.8.46 |
 | 验证码 | easy-captcha（替代 kaptcha） | 1.6.2 |
 | 监控 | oshi-core | 7.3.0 |
@@ -89,6 +89,7 @@
 | Excel | Apache POI | 5.2.5 |
 | MySQL 驱动 | mysql-connector-j | 8.4.0 |
 | H2 嵌入式数据库 | h2（开箱即用默认） | 2.2.224 |
+| Redis 客户端 | redisun（缓存 Redis 模式可选） | 1.4.0 |
 
 ### 3.2 前端 `frontend/`
 
@@ -132,9 +133,19 @@ demo/ruoyi-feat/
 
 ## 5. 快速开始
 
-### 5.0 开箱即用（H2 + 内存缓存，零外部依赖）
+### 5.0 快速开始（MySQL + 内存缓存）
 
-默认配置无需安装 MySQL / Redis，启动时自动建表并灌入初始数据：
+默认配置使用 MySQL + 内存缓存。先初始化数据库：
+
+```bash
+mysql -u root -p
+CREATE DATABASE ry DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE ry;
+SOURCE sql/ry_20260417.sql;
+SOURCE sql/quartz.sql;
+```
+
+然后编译启动：
 
 ```bash
 cd backend
@@ -142,27 +153,22 @@ mvn clean package -DskipTests        # Maven 可跑在 JDK 8（Toolchains 自动
 java -jar target/ruoyi-feat-backend-3.9.2.jar   # 运行需 JDK 17+
 ```
 
-- **数据库**：H2 文件模式，数据持久化到 `backend/data/ruoyi.mv.db`，重启不丢失。
-- **缓存**：进程内 ConcurrentHashMap（字典、配置、验证码、限流、Sa-Token 会话等全部内存）。
-- 首次启动自动执行 `sql/ry_20260417.sql` 建表 + 初始数据；后续启动检测到表已存在则跳过。
+- **数据库**：MySQL（`mybatis/mybatis-config.xml`），按其中的连接信息调整本机地址/密码。
+- **缓存**：进程内 ConcurrentHashMap（`ruoyi.cache.mode: memory`，字典、配置、验证码、限流、Sa-Token 会话等全部内存）。
 - 默认管理员：`admin / admin123`。
 
-### 5.1 切换到 MySQL（可选）
+### 5.1 切换到 H2（可选，零外部依赖）
 
-1. 初始化 MySQL 数据库：
-   ```bash
-   mysql -u root -p
-   CREATE DATABASE ry DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-   USE ry;
-   SOURCE sql/ry_20260417.sql;
-   SOURCE sql/quartz.sql;
-   ```
-2. 修改 `backend/src/main/resources/feat.yaml`：
-   ```yaml
-   mybatis:
-     path: mybatis/mybatis-config-mysql.xml   # 切换为 MySQL 数据源
-   ```
-3. 按 `mybatis-config-mysql.xml` 中的连接信息调整本机 MySQL 地址/密码。
+无需安装 MySQL，修改 `backend/src/main/resources/feat.yaml`：
+
+```yaml
+feat:
+  mybatis:
+    path: mybatis/mybatis-config-h2.xml   # 切换为 H2 数据源
+```
+
+- H2 文件模式，数据持久化到 `backend/data/ruoyi.mv.db`，重启不丢失。
+- 首次启动自动执行 `sql/ry_20260417.sql` 建表 + 初始数据；后续启动检测到表已存在则跳过。
 
 ### 5.2 切换缓存到 Redis（可选）
 
@@ -180,6 +186,7 @@ feat:
 
 > Redis 模式下对象经 fastjson2 序列化（WriteClassName/SupportAutoType 还原类型）。
 > `keys()` 使用本地 key 注册表，单实例完整可用；多实例仅匹配本机写入的 key。
+> Redisun 1.4.0 连接建立时不发送 AUTH，需连接无密码 Redis 或使用兼容版本。
 
 ### 5.3 JDK 版本说明（Maven Toolchains）
 
@@ -225,7 +232,7 @@ npm run dev    # 开发环境代理到后端 8080
 
 - **Druid 监控页不可用**：Feat AOT 场景下数据源锁定为 MyBatis `PooledDataSource`，未引入 Druid。
 - **横切非全自动**：方法级横切需通过 `@Interceptors` 显式声明，不具备 Spring AOP 的隐式织入。
-- **数据源不可热切换**：数据源在编译期由 `mybatis-config.xml` 固化，不支持运行时覆盖。
+- **数据源不可热切换**：数据源在启动时由 `feat.yaml` 的 `mybatis.path` 固化（`mybatis-config-h2.xml` / `mybatis-config.xml` 二选一），不支持运行时覆盖。
 - **AOT 启动期较慢**：首次构建注解索引会拉长启动；增量改动可显著缩短。
 - **裁剪项**：代码生成、系统接口（Swagger）、在线构建器、连接池监视 — 这 4 项暂不实现，需要时可按原版对照补齐。
 

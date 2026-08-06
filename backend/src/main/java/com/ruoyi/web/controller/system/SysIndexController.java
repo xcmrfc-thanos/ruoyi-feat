@@ -7,7 +7,7 @@ import tech.smartboot.feat.cloud.annotation.RequestMethod;
 import tech.smartboot.feat.cloud.annotation.Autowired;
 import java.util.Map;
 import com.ruoyi.common.config.RuoYiConfig;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.common.utils.StringUtils;
@@ -41,24 +41,24 @@ public class SysIndexController
      * 解锁屏幕
      */
     @RequestMapping(value = "/unlockscreen", method = RequestMethod.POST)
-    public AjaxResult unlockScreen(com.alibaba.fastjson2.JSONObject body)
+    public R unlockScreen(com.alibaba.fastjson2.JSONObject body)
     {
         String password = body.getString("password");
         if (StringUtils.isEmpty(password))
         {
-            return AjaxResult.error("密码不能为空");
+            return R.fail("密码不能为空");
         }
         String username = SecurityUtils.getUsername();
         SysUser user = userService.selectUserByUserName(username);
         if (user == null)
         {
-            return AjaxResult.error("服务器超时，请重新登录");
+            return R.fail("服务器超时，请重新登录");
         }
         if (!SecurityUtils.matchesPassword(password, user.getPassword()))
         {
-            return AjaxResult.error("密码错误，请重新输入");
+            return R.fail("密码错误，请重新输入");
         }
 
-        return AjaxResult.success("解锁成功");
+        return R.ok("解锁成功");
     }
 }

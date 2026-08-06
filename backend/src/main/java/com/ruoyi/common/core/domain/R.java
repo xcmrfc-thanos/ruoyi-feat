@@ -1,76 +1,94 @@
 package com.ruoyi.common.core.domain;
 
-import java.io.Serializable;
 import com.ruoyi.common.constant.HttpStatus;
 
 /**
- * 响应信息主体
+ * 统一响应基础 POJO（无 data 字段）。
+ * <p>
+ * Feat AOT 序列化器在编译期按字段生成静态序列化代码，
+ * 因此响应类型必须是含 typed field 的 POJO，不能继承 Map。
  *
  * @author ruoyi
  */
-public class R<T> implements Serializable
+public class R
 {
-    private static final long serialVersionUID = 1L;
-
-    /** 成功 */
-    public static final int SUCCESS = HttpStatus.SUCCESS;
-
-    /** 失败 */
-    public static final int FAIL = HttpStatus.ERROR;
-
     private int code;
 
     private String msg;
 
-    private T data;
-
-    public static <T> R<T> ok()
+    public R()
     {
-        return restResult(null, SUCCESS, "操作成功");
     }
 
-    public static <T> R<T> ok(T data)
+    public R(int code, String msg)
     {
-        return restResult(data, SUCCESS, "操作成功");
+        this.code = code;
+        this.msg = msg;
     }
 
-    public static <T> R<T> ok(T data, String msg)
+    public static R ok()
     {
-        return restResult(data, SUCCESS, msg);
+        return new R(HttpStatus.SUCCESS, "操作成功");
     }
 
-    public static <T> R<T> fail()
+    public static R ok(String msg)
     {
-        return restResult(null, FAIL, "操作失败");
+        return new R(HttpStatus.SUCCESS, msg);
     }
 
-    public static <T> R<T> fail(String msg)
+    public static R fail()
     {
-        return restResult(null, FAIL, msg);
+        return new R(HttpStatus.ERROR, "操作失败");
     }
 
-    public static <T> R<T> fail(T data)
+    public static R fail(String msg)
     {
-        return restResult(data, FAIL, "操作失败");
+        return new R(HttpStatus.ERROR, msg);
     }
 
-    public static <T> R<T> fail(T data, String msg)
+    public static R fail(int code, String msg)
     {
-        return restResult(data, FAIL, msg);
+        return new R(code, msg);
     }
 
-    public static <T> R<T> fail(int code, String msg)
+    public static R warn(String msg)
     {
-        return restResult(null, code, msg);
+        return new R(HttpStatus.WARN, msg);
     }
 
-    private static <T> R<T> restResult(T data, int code, String msg)
+    public R success()
     {
-        R<T> apiResult = new R<>();
-        apiResult.setCode(code);
-        apiResult.setData(data);
-        apiResult.setMsg(msg);
-        return apiResult;
+        this.code = HttpStatus.SUCCESS;
+        this.msg = "操作成功";
+        return this;
+    }
+
+    public R success(String msg)
+    {
+        this.code = HttpStatus.SUCCESS;
+        this.msg = msg;
+        return this;
+    }
+
+    public R error()
+    {
+        this.code = HttpStatus.ERROR;
+        this.msg = "操作失败";
+        return this;
+    }
+
+    public R error(String msg)
+    {
+        this.code = HttpStatus.ERROR;
+        this.msg = msg;
+        return this;
+    }
+
+    public R error(int code, String msg)
+    {
+        this.code = code;
+        this.msg = msg;
+        return this;
     }
 
     public int getCode()
@@ -91,25 +109,5 @@ public class R<T> implements Serializable
     public void setMsg(String msg)
     {
         this.msg = msg;
-    }
-
-    public T getData()
-    {
-        return data;
-    }
-
-    public void setData(T data)
-    {
-        this.data = data;
-    }
-
-    public static <T> Boolean isError(R<T> ret)
-    {
-        return !isSuccess(ret);
-    }
-
-    public static <T> Boolean isSuccess(R<T> ret)
-    {
-        return R.SUCCESS == ret.getCode();
     }
 }

@@ -16,7 +16,10 @@ import java.util.stream.Collectors;
 import org.apache.commons.lang3.ArrayUtils;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.RData;
+import com.ruoyi.common.core.domain.result.AuthRoleResult;
+import com.ruoyi.common.core.domain.result.UserInfoResult;
 import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.core.domain.entity.SysRole;
 import com.ruoyi.common.core.domain.entity.SysUser;
@@ -77,7 +80,7 @@ public class SysUserController extends BaseController
     @Log(title = "用户管理", businessType = BusinessType.IMPORT)
     @SaCheckPermission("system:user:import")
     @RequestMapping(value = "/importData", method = RequestMethod.POST)
-    public AjaxResult importData(HttpRequest request) throws Exception
+    public R importData(HttpRequest request) throws Exception
     {
         boolean updateSupport = Boolean.parseBoolean(request.getParameter("updateSupport"));
         Part file = request.getPart("file");
@@ -100,7 +103,7 @@ public class SysUserController extends BaseController
      */
     @SaCheckPermission("system:user:query")
     @RequestMapping(value = "/", method = RequestMethod.GET)
-    public AjaxResult getInfo()
+    public UserInfoResult getInfo()
     {
         return loadUserInfo(null);
     }
@@ -110,26 +113,27 @@ public class SysUserController extends BaseController
      */
     @SaCheckPermission("system:user:query")
     @RequestMapping(value = "/{userId}", method = RequestMethod.GET)
-    public AjaxResult getInfoById(@PathParam("userId") Long userId)
+    public UserInfoResult getInfoById(@PathParam("userId") Long userId)
     {
         return loadUserInfo(userId);
     }
 
-    private AjaxResult loadUserInfo(Long userId)
+    private UserInfoResult loadUserInfo(Long userId)
     {
-        AjaxResult ajax = AjaxResult.success();
+        UserInfoResult result = new UserInfoResult();
+        result.success();
         if (StringUtils.isNotNull(userId))
         {
             userService.checkUserDataScope(userId);
             SysUser sysUser = userService.selectUserById(userId);
-            ajax.put(AjaxResult.DATA_TAG, sysUser);
-            ajax.put("postIds", postService.selectPostListByUserId(userId));
-            ajax.put("roleIds", sysUser.getRoles().stream().map(SysRole::getRoleId).collect(Collectors.toList()));
+            result.setData(sysUser);
+            result.setPostIds(postService.selectPostListByUserId(userId));
+            result.setRoleIds(sysUser.getRoles().stream().map(SysRole::getRoleId).collect(Collectors.toList()));
         }
         List<SysRole> roles = roleService.selectRoleAll();
-        ajax.put("roles", SecurityUtils.isAdmin(userId) ? roles : roles.stream().filter(r -> !r.isAdmin()).collect(Collectors.toList()));
-        ajax.put("posts", postService.selectPostAll());
-        return ajax;
+        result.setRoles(SecurityUtils.isAdmin(userId) ? roles : roles.stream().filter(r -> !r.isAdmin()).collect(Collectors.toList()));
+        result.setPosts(postService.selectPostAll());
+        return result;
     }
 
     /**
@@ -138,7 +142,7 @@ public class SysUserController extends BaseController
     @SaCheckPermission("system:user:add")
     @Log(title = "用户管理", businessType = BusinessType.INSERT)
     @RequestMapping(method = RequestMethod.POST)
-    public AjaxResult add(SysUser user)
+    public R add(SysUser user)
     {
         deptService.checkDeptDataScope(user.getDeptId());
         roleService.checkRoleDataScope(user.getRoleIds());
@@ -165,7 +169,7 @@ public class SysUserController extends BaseController
     @SaCheckPermission("system:user:edit")
     @Log(title = "用户管理", businessType = BusinessType.UPDATE)
     @RequestMapping(method = RequestMethod.PUT)
-    public AjaxResult edit(SysUser user)
+    public R edit(SysUser user)
     {
         userService.checkUserAllowed(user);
         userService.checkUserDataScope(user.getUserId());
@@ -193,7 +197,7 @@ public class SysUserController extends BaseController
     @SaCheckPermission("system:user:remove")
     @Log(title = "用户管理", businessType = BusinessType.DELETE)
     @RequestMapping(value = "/{userIds}", method = RequestMethod.DELETE)
-    public AjaxResult remove(@PathParam("userIds") String userIds)
+    public R remove(@PathParam("userIds") String userIds)
     {
         Long[] userIdArr = com.ruoyi.common.core.text.Convert.toLongArray(userIds);
         if (ArrayUtils.contains(userIdArr, getUserId()))
@@ -209,7 +213,7 @@ public class SysUserController extends BaseController
     @SaCheckPermission("system:user:resetPwd")
     @Log(title = "用户管理", businessType = BusinessType.UPDATE)
     @RequestMapping(value = "/resetPwd", method = RequestMethod.PUT)
-    public AjaxResult resetPwd(SysUser user)
+    public R resetPwd(SysUser user)
     {
         userService.checkUserAllowed(user);
         userService.checkUserDataScope(user.getUserId());
@@ -224,7 +228,7 @@ public class SysUserController extends BaseController
     @SaCheckPermission("system:user:edit")
     @Log(title = "用户管理", businessType = BusinessType.UPDATE)
     @RequestMapping(value = "/changeStatus", method = RequestMethod.PUT)
-    public AjaxResult changeStatus(SysUser user)
+    public R changeStatus(SysUser user)
     {
         userService.checkUserAllowed(user);
         userService.checkUserDataScope(user.getUserId());
@@ -237,14 +241,15 @@ public class SysUserController extends BaseController
      */
     @SaCheckPermission("system:user:query")
     @RequestMapping(value = "/authRole/{userId}", method = RequestMethod.GET)
-    public AjaxResult authRole(@PathParam("userId") Long userId)
+    public AuthRoleResult authRole(@PathParam("userId") Long userId)
     {
-        AjaxResult ajax = AjaxResult.success();
+        AuthRoleResult result = new AuthRoleResult();
+        result.success();
         SysUser user = userService.selectUserById(userId);
         List<SysRole> roles = roleService.selectRolesByUserId(userId);
-        ajax.put("user", user);
-        ajax.put("roles", SecurityUtils.isAdmin(userId) ? roles : roles.stream().filter(r -> !r.isAdmin()).collect(Collectors.toList()));
-        return ajax;
+        result.setUser(user);
+        result.setRoles(SecurityUtils.isAdmin(userId) ? roles : roles.stream().filter(r -> !r.isAdmin()).collect(Collectors.toList()));
+        return result;
     }
 
     /**
@@ -253,7 +258,7 @@ public class SysUserController extends BaseController
     @SaCheckPermission("system:user:edit")
     @Log(title = "用户管理", businessType = BusinessType.GRANT)
     @RequestMapping(value = "/authRole", method = RequestMethod.PUT)
-    public AjaxResult insertAuthRole(HttpRequest request)
+    public R insertAuthRole(HttpRequest request)
     {
         Long userId = com.ruoyi.common.core.text.Convert.toLong(request.getParameter("userId"));
         Long[] roleIdsArr = com.ruoyi.common.core.text.Convert.toLongArray(request.getParameter("roleIds"));
@@ -268,7 +273,7 @@ public class SysUserController extends BaseController
      */
     @SaCheckPermission("system:user:list")
     @RequestMapping(value = "/deptTree", method = RequestMethod.GET)
-    public AjaxResult deptTree(SysDept dept)
+    public RData<Object> deptTree(SysDept dept)
     {
         return success(deptService.selectDeptTreeList(dept));
     }

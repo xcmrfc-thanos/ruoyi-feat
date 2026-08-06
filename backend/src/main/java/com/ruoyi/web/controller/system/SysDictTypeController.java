@@ -12,7 +12,8 @@ import tech.smartboot.feat.core.server.HttpResponse;
 import java.util.List;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.RData;
 import com.ruoyi.common.core.domain.entity.SysDictType;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
@@ -56,7 +57,7 @@ public class SysDictTypeController extends BaseController
      */
     @SaCheckPermission("system:dict:query")
     @RequestMapping(value = "/{dictId}", method = RequestMethod.GET)
-    public AjaxResult getInfo(@PathParam("dictId") Long dictId)
+    public RData<Object> getInfo(@PathParam("dictId") Long dictId)
     {
         return success(dictTypeService.selectDictTypeById(dictId));
     }
@@ -67,7 +68,7 @@ public class SysDictTypeController extends BaseController
     @SaCheckPermission("system:dict:add")
     @Log(title = "字典类型", businessType = BusinessType.INSERT)
     @RequestMapping(method = RequestMethod.POST)
-    public AjaxResult add(SysDictType dict)
+    public R add(SysDictType dict)
     {
         if (!dictTypeService.checkDictTypeUnique(dict))
         {
@@ -83,7 +84,7 @@ public class SysDictTypeController extends BaseController
     @SaCheckPermission("system:dict:edit")
     @Log(title = "字典类型", businessType = BusinessType.UPDATE)
     @RequestMapping(method = RequestMethod.PUT)
-    public AjaxResult edit(SysDictType dict)
+    public R edit(SysDictType dict)
     {
         if (!dictTypeService.checkDictTypeUnique(dict))
         {
@@ -99,7 +100,7 @@ public class SysDictTypeController extends BaseController
     @SaCheckPermission("system:dict:remove")
     @Log(title = "字典类型", businessType = BusinessType.DELETE)
     @RequestMapping(value = "/{dictIds}", method = RequestMethod.DELETE)
-    public AjaxResult remove(@PathParam("dictIds") String dictIds)
+    public R remove(@PathParam("dictIds") String dictIds)
     {
         dictTypeService.deleteDictTypeByIds(com.ruoyi.common.core.text.Convert.toLongArray(dictIds));
         return success();
@@ -111,7 +112,7 @@ public class SysDictTypeController extends BaseController
     @SaCheckPermission("system:dict:remove")
     @Log(title = "字典类型", businessType = BusinessType.CLEAN)
     @RequestMapping(value = "/refreshCache", method = RequestMethod.DELETE)
-    public AjaxResult refreshCache()
+    public R refreshCache()
     {
         dictTypeService.resetDictCache();
         return success();
@@ -121,7 +122,7 @@ public class SysDictTypeController extends BaseController
      * 获取字典选择框列表
      */
     @RequestMapping(value = "/optionselect", method = RequestMethod.GET)
-    public AjaxResult optionselect()
+    public RData<Object> optionselect()
     {
         List<SysDictType> dictTypes = dictTypeService.selectDictTypeAll();
         return success(dictTypes);

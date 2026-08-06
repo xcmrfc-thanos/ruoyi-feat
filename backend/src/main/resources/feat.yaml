@@ -9,13 +9,14 @@ ruoyi:
     # 缓存模式 内存 memory / redis
     mode: memory
 feat:
-#  redis:
-#    address: localhost:21001
-#    username:
-#    password: aicall123
+# 缓存切 redis 模式时取消注释
+#  redis:  
+#    address: 127.0.0.1:6379
+#    password: ""
 #    database: 0
   mybatis:
-    path: mybatis/mybatis-config-h2.xml
+    # 默认mysql，改h2 使用 mybatis/mybatis-config-h2.xml
+    path: mybatis/mybatis-config.xml
 sa-token:
   token-name: Authorization
   token-prefix: Bearer

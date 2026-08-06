@@ -12,7 +12,8 @@ import tech.smartboot.feat.core.server.HttpResponse;
 import java.util.List;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.RData;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.poi.ExcelUtil;
@@ -59,7 +60,7 @@ public class SysPostController extends BaseController
      */
     @SaCheckPermission("system:post:query")
     @RequestMapping(value = "/{postId}", method = RequestMethod.GET)
-    public AjaxResult getInfo(@PathParam("postId") Long postId)
+    public RData<Object> getInfo(@PathParam("postId") Long postId)
     {
         return success(postService.selectPostById(postId));
     }
@@ -70,7 +71,7 @@ public class SysPostController extends BaseController
     @SaCheckPermission("system:post:add")
     @Log(title = "岗位管理", businessType = BusinessType.INSERT)
     @RequestMapping(method = RequestMethod.POST)
-    public AjaxResult add(SysPost post)
+    public R add(SysPost post)
     {
         if (!postService.checkPostNameUnique(post))
         {
@@ -90,7 +91,7 @@ public class SysPostController extends BaseController
     @SaCheckPermission("system:post:edit")
     @Log(title = "岗位管理", businessType = BusinessType.UPDATE)
     @RequestMapping(method = RequestMethod.PUT)
-    public AjaxResult edit(SysPost post)
+    public R edit(SysPost post)
     {
         if (!postService.checkPostNameUnique(post))
         {
@@ -110,7 +111,7 @@ public class SysPostController extends BaseController
     @SaCheckPermission("system:post:remove")
     @Log(title = "岗位管理", businessType = BusinessType.DELETE)
     @RequestMapping(value = "/{postIds}", method = RequestMethod.DELETE)
-    public AjaxResult remove(@PathParam("postIds") String postIds)
+    public R remove(@PathParam("postIds") String postIds)
     {
         return toAjax(postService.deletePostByIds(com.ruoyi.common.core.text.Convert.toLongArray(postIds)));
     }
@@ -119,7 +120,7 @@ public class SysPostController extends BaseController
      * 获取岗位选择框列表
      */
     @RequestMapping(value = "/optionselect", method = RequestMethod.GET)
-    public AjaxResult optionselect()
+    public RData<Object> optionselect()
     {
         List<SysPost> posts = postService.selectPostAll();
         return success(posts);

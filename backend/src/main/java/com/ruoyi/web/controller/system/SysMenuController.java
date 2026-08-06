@@ -13,7 +13,9 @@ import java.util.Map;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.constant.UserConstants;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.RData;
+import com.ruoyi.common.core.domain.result.MenuTreeResult;
 import com.ruoyi.common.core.domain.entity.SysMenu;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.StringUtils;
@@ -37,7 +39,7 @@ public class SysMenuController extends BaseController
      */
     @SaCheckPermission("system:menu:list")
     @RequestMapping(value = "/list", method = RequestMethod.GET)
-    public AjaxResult list(SysMenu menu)
+    public RData<Object> list(SysMenu menu)
     {
         List<SysMenu> menus = menuService.selectMenuList(menu, getUserId());
         return success(menus);
@@ -48,7 +50,7 @@ public class SysMenuController extends BaseController
      */
     @SaCheckPermission("system:menu:query")
     @RequestMapping(value = "/{menuId}", method = RequestMethod.GET)
-    public AjaxResult getInfo(@PathParam("menuId") Long menuId)
+    public RData<Object> getInfo(@PathParam("menuId") Long menuId)
     {
         return success(menuService.selectMenuById(menuId));
     }
@@ -57,7 +59,7 @@ public class SysMenuController extends BaseController
      * 获取菜单下拉树列表
      */
     @RequestMapping(value = "/treeselect", method = RequestMethod.GET)
-    public AjaxResult treeselect(SysMenu menu)
+    public RData<Object> treeselect(SysMenu menu)
     {
         List<SysMenu> menus = menuService.selectMenuList(menu, getUserId());
         return success(menuService.buildMenuTreeSelect(menus));
@@ -67,13 +69,14 @@ public class SysMenuController extends BaseController
      * 加载对应角色菜单列表树
      */
     @RequestMapping(value = "/roleMenuTreeselect/{roleId}", method = RequestMethod.GET)
-    public AjaxResult roleMenuTreeselect(@PathParam("roleId") Long roleId)
+    public MenuTreeResult roleMenuTreeselect(@PathParam("roleId") Long roleId)
     {
         List<SysMenu> menus = menuService.selectMenuList(getUserId());
-        AjaxResult ajax = AjaxResult.success();
-        ajax.put("checkedKeys", menuService.selectMenuListByRoleId(roleId));
-        ajax.put("menus", menuService.buildMenuTreeSelect(menus));
-        return ajax;
+        MenuTreeResult result = new MenuTreeResult();
+        result.success();
+        result.setCheckedKeys(menuService.selectMenuListByRoleId(roleId));
+        result.setMenus(menuService.buildMenuTreeSelect(menus));
+        return result;
     }
 
     /**
@@ -82,7 +85,7 @@ public class SysMenuController extends BaseController
     @SaCheckPermission("system:menu:add")
     @Log(title = "菜单管理", businessType = BusinessType.INSERT)
     @RequestMapping(method = RequestMethod.POST)
-    public AjaxResult add(SysMenu menu)
+    public R add(SysMenu menu)
     {
         if (!menuService.checkMenuNameUnique(menu))
         {
@@ -106,7 +109,7 @@ public class SysMenuController extends BaseController
     @SaCheckPermission("system:menu:edit")
     @Log(title = "菜单管理", businessType = BusinessType.UPDATE)
     @RequestMapping(method = RequestMethod.PUT)
-    public AjaxResult edit(SysMenu menu)
+    public R edit(SysMenu menu)
     {
         if (!menuService.checkMenuNameUnique(menu))
         {
@@ -134,7 +137,7 @@ public class SysMenuController extends BaseController
     @SaCheckPermission("system:menu:edit")
     @Log(title = "保存菜单排序", businessType = BusinessType.UPDATE)
     @RequestMapping(value = "/updateSort", method = RequestMethod.PUT)
-    public AjaxResult updateSort(com.alibaba.fastjson2.JSONObject params)
+    public R updateSort(com.alibaba.fastjson2.JSONObject params)
     {
         String[] menuIds = params.getString("menuIds").split(",");
         String[] orderNums = params.getString("orderNums").split(",");
@@ -148,7 +151,7 @@ public class SysMenuController extends BaseController
     @SaCheckPermission("system:menu:remove")
     @Log(title = "菜单管理", businessType = BusinessType.DELETE)
     @RequestMapping(value = "/{menuId}", method = RequestMethod.DELETE)
-    public AjaxResult remove(@PathParam("menuId") Long menuId)
+    public R remove(@PathParam("menuId") Long menuId)
     {
         if (menuService.hasChildByMenuId(menuId))
         {

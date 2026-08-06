@@ -12,7 +12,8 @@ import tech.smartboot.feat.core.server.HttpResponse;
 import java.util.List;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.RData;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.enums.BusinessType;
 import com.ruoyi.common.utils.poi.ExcelUtil;
@@ -62,7 +63,7 @@ public class SysJobLogController extends BaseController
      */
     @SaCheckPermission("monitor:job:query")
     @RequestMapping(value = "/{jobLogId}", method = RequestMethod.GET)
-    public AjaxResult getInfo(@PathParam("jobLogId") Long jobLogId)
+    public RData<Object> getInfo(@PathParam("jobLogId") Long jobLogId)
     {
         return success(jobLogService.selectJobLogById(jobLogId));
     }
@@ -74,7 +75,7 @@ public class SysJobLogController extends BaseController
     @SaCheckPermission("monitor:job:remove")
     @Log(title = "定时任务调度日志", businessType = BusinessType.DELETE)
     @RequestMapping(value = "/{jobLogIds}", method = RequestMethod.DELETE)
-    public AjaxResult remove(@PathParam("jobLogIds") String jobLogIds)
+    public R remove(@PathParam("jobLogIds") String jobLogIds)
     {
         return toAjax(jobLogService.deleteJobLogByIds(com.ruoyi.common.core.text.Convert.toLongArray(jobLogIds)));
     }
@@ -85,7 +86,7 @@ public class SysJobLogController extends BaseController
     @SaCheckPermission("monitor:job:remove")
     @Log(title = "调度日志", businessType = BusinessType.CLEAN)
     @RequestMapping(value = "/clean", method = RequestMethod.DELETE)
-    public AjaxResult clean()
+    public R clean()
     {
         jobLogService.cleanJobLog();
         return success();

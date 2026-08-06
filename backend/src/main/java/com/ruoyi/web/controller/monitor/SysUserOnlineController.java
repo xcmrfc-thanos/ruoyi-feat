@@ -16,7 +16,7 @@ import java.util.List;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.core.redis.RedisCache;
@@ -80,7 +80,7 @@ public class SysUserOnlineController extends BaseController
     @SaCheckPermission("monitor:online:forceLogout")
     @Log(title = "在线用户", businessType = BusinessType.FORCE)
     @RequestMapping(value = "/{tokenId}", method = RequestMethod.DELETE)
-    public AjaxResult forceLogout(@PathParam("tokenId") String tokenId)
+    public R forceLogout(@PathParam("tokenId") String tokenId)
     {
         redisCache.deleteObject(CacheConstants.LOGIN_TOKEN_KEY + tokenId);
         try

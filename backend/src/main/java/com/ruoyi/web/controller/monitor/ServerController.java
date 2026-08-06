@@ -5,7 +5,8 @@ import tech.smartboot.feat.cloud.annotation.Controller;
 import tech.smartboot.feat.cloud.annotation.RequestMapping;
 import tech.smartboot.feat.cloud.annotation.RequestMethod;
 import cn.dev33.satoken.annotation.SaCheckPermission;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.RData;
 import com.ruoyi.framework.web.domain.Server;
 
 /**
@@ -18,10 +19,10 @@ public class ServerController
 {
     @SaCheckPermission("monitor:server:list")
     @RequestMapping(method = RequestMethod.GET)
-    public AjaxResult getInfo() throws Exception
+    public RData<Object> getInfo() throws Exception
     {
         Server server = new Server();
         server.copyTo();
-        return AjaxResult.success(server);
+        return RData.ok(server);
     }
 }

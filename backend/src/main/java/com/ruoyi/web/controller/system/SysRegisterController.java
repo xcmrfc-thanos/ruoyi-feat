@@ -7,7 +7,7 @@ import tech.smartboot.feat.cloud.annotation.RequestMethod;
 import tech.smartboot.feat.cloud.annotation.Autowired;
 import tech.smartboot.feat.cloud.annotation.interceptor.Interceptors;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.annotation.RepeatSubmit;
 import com.ruoyi.common.annotation.RateLimiter;
 import com.ruoyi.common.constant.CacheConstants;
@@ -37,7 +37,7 @@ public class SysRegisterController extends BaseController
     @RateLimiter(key = CacheConstants.RATE_LIMIT_KEY + "register", time = 60, count = 5, limitType = LimitType.IP)
     @RepeatSubmit
     @Interceptors({RateLimiterInterceptor.class, RepeatSubmitInterceptor.class})
-    public AjaxResult register(RegisterBody user)
+    public R register(RegisterBody user)
     {
         if (!("true".equals(configService.selectConfigByKey("sys.account.registerUser"))))
         {

@@ -16,7 +16,8 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.TreeSet;
 import com.ruoyi.common.constant.CacheConstants;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.RData;
 import com.ruoyi.common.core.redis.RedisCache;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.system.domain.SysCache;
@@ -46,9 +47,8 @@ public class CacheController
     @SuppressWarnings("deprecation")
     @SaCheckPermission("monitor:cache:list")
     @RequestMapping(method = RequestMethod.GET)
-    public AjaxResult getInfo() throws Exception
+    public RData<Object> getInfo() throws Exception
     {
-        // RedisCache 为进程内实现（Phase2 替换为 Redisun 后可返回真实 INFO/commandStats）
         Properties info = new Properties();
         Collection<String> allKeys = redisCache.keys("*");
         Object dbSize = allKeys == null ? 0 : allKeys.size();
@@ -59,56 +59,56 @@ public class CacheController
 
         List<Map<String, String>> pieList = new ArrayList<>();
         result.put("commandStats", pieList);
-        return AjaxResult.success(result);
+        return RData.ok(result);
     }
 
     @SaCheckPermission("monitor:cache:list")
     @RequestMapping(value = "/getNames", method = RequestMethod.GET)
-    public AjaxResult cache()
+    public RData<Object> cache()
     {
-        return AjaxResult.success(caches);
+        return RData.ok(caches);
     }
 
     @SaCheckPermission("monitor:cache:list")
     @RequestMapping(value = "/getKeys/{cacheName}", method = RequestMethod.GET)
-    public AjaxResult getCacheKeys(@PathParam("cacheName") String cacheName)
+    public RData<Object> getCacheKeys(@PathParam("cacheName") String cacheName)
     {
         Set<String> cacheKeys = new TreeSet<>(redisCache.keys(cacheName + "*"));
-        return AjaxResult.success(cacheKeys);
+        return RData.ok(cacheKeys);
     }
 
     @SaCheckPermission("monitor:cache:list")
     @RequestMapping(value = "/getValue/{cacheName}/{cacheKey}", method = RequestMethod.GET)
-    public AjaxResult getCacheValue(@PathParam("cacheName") String cacheName, @PathParam("cacheKey") String cacheKey)
+    public RData<Object> getCacheValue(@PathParam("cacheName") String cacheName, @PathParam("cacheKey") String cacheKey)
     {
         String cacheValue = redisCache.getCacheObject(cacheKey);
         SysCache sysCache = new SysCache(cacheName, cacheKey, cacheValue);
-        return AjaxResult.success(sysCache);
+        return RData.ok(sysCache);
     }
 
     @SaCheckPermission("monitor:cache:list")
     @RequestMapping(value = "/clearCacheName/{cacheName}", method = RequestMethod.DELETE)
-    public AjaxResult clearCacheName(@PathParam("cacheName") String cacheName)
+    public R clearCacheName(@PathParam("cacheName") String cacheName)
     {
         Collection<String> cacheKeys = redisCache.keys(cacheName + "*");
         redisCache.deleteObject(cacheKeys);
-        return AjaxResult.success();
+        return R.ok();
     }
 
     @SaCheckPermission("monitor:cache:list")
     @RequestMapping(value = "/clearCacheKey/{cacheKey}", method = RequestMethod.DELETE)
-    public AjaxResult clearCacheKey(@PathParam("cacheKey") String cacheKey)
+    public R clearCacheKey(@PathParam("cacheKey") String cacheKey)
     {
         redisCache.deleteObject(cacheKey);
-        return AjaxResult.success();
+        return R.ok();
     }
 
     @SaCheckPermission("monitor:cache:list")
     @RequestMapping(value = "/clearCacheAll", method = RequestMethod.DELETE)
-    public AjaxResult clearCacheAll()
+    public R clearCacheAll()
     {
         Collection<String> cacheKeys = redisCache.keys("*");
         redisCache.deleteObject(cacheKeys);
-        return AjaxResult.success();
+        return R.ok();
     }
 }

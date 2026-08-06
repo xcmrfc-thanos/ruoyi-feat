@@ -7,6 +7,7 @@ import tech.smartboot.feat.cloud.annotation.RequestMethod;
 import tech.smartboot.feat.cloud.annotation.Autowired;
 import tech.smartboot.feat.cloud.annotation.Param;
 import tech.smartboot.feat.cloud.annotation.interceptor.Interceptors;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
@@ -15,7 +16,10 @@ import com.ruoyi.common.constant.CacheConstants;
 import com.ruoyi.common.annotation.RepeatSubmit;
 import com.ruoyi.common.annotation.RateLimiter;
 import com.ruoyi.common.enums.LimitType;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.RData;
+import com.ruoyi.common.core.domain.result.GetInfoResult;
+import com.ruoyi.common.core.domain.result.LoginResult;
 import com.ruoyi.common.core.domain.entity.SysMenu;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.model.LoginBody;
@@ -60,10 +64,10 @@ public class SysLoginController
      * 登出方法
      */
     @RequestMapping(value = "/logout", method = RequestMethod.POST)
-    public AjaxResult logout()
+    public R logout()
     {
         loginService.logout();
-        return AjaxResult.success("退出成功");
+        return R.ok("退出成功");
     }
 
     /**
@@ -76,14 +80,14 @@ public class SysLoginController
     @RateLimiter(key = CacheConstants.RATE_LIMIT_KEY + "login", time = 60, count = 10, limitType = LimitType.IP)
     @RepeatSubmit
     @Interceptors({RateLimiterInterceptor.class, RepeatSubmitInterceptor.class})
-    public AjaxResult login(LoginBody loginBody)
+    public LoginResult login(LoginBody loginBody)
     {
-        AjaxResult ajax = AjaxResult.success();
-        // 生成令牌
         String token = loginService.login(loginBody.getUsername(), loginBody.getPassword(), loginBody.getCode(),
                 loginBody.getUuid());
-        ajax.put(Constants.TOKEN, token);
-        return ajax;
+        LoginResult result = new LoginResult();
+        result.success();
+        result.setToken(token);
+        return result;
     }
 
     /**
@@ -92,27 +96,26 @@ public class SysLoginController
      * @return 用户信息
      */
     @RequestMapping(value = "/getInfo", method = RequestMethod.GET)
-    public AjaxResult getInfo()
+    public GetInfoResult getInfo()
     {
         LoginUser loginUser = SecurityUtils.getLoginUser();
         SysUser user = loginUser.getUser();
-        // 角色集合
         Set<String> roles = permissionService.getRolePermission(user);
-        // 权限集合
         Set<String> permissions = permissionService.getMenuPermission(user);
         if (loginUser.getPermissions() == null || !loginUser.getPermissions().equals(permissions))
         {
             loginUser.setPermissions(permissions);
             tokenService.refreshToken(loginUser);
         }
-        AjaxResult ajax = AjaxResult.success();
-        ajax.put("user", user);
-        ajax.put("roles", roles);
-        ajax.put("permissions", permissions);
-        ajax.put("pwdChrtype", getSysAccountChrtype());
-        ajax.put("isDefaultModifyPwd", initPasswordIsModify(user.getPwdUpdateDate()));
-        ajax.put("isPasswordExpired", passwordIsExpiration(user.getPwdUpdateDate()));
-        return ajax;
+        GetInfoResult result = new GetInfoResult();
+        result.success();
+        result.setUser(user);
+        result.setRoles(new ArrayList<>(roles));
+        result.setPermissions(new ArrayList<>(permissions));
+        result.setPwdChrtype(getSysAccountChrtype());
+        result.setDefaultModifyPwd(initPasswordIsModify(user.getPwdUpdateDate()));
+        result.setPasswordExpired(passwordIsExpiration(user.getPwdUpdateDate()));
+        return result;
     }
 
     /**
@@ -121,11 +124,11 @@ public class SysLoginController
      * @return 路由信息
      */
     @RequestMapping(value = "/getRouters", method = RequestMethod.GET)
-    public AjaxResult getRouters()
+    public RData<Object> getRouters()
     {
         Long userId = SecurityUtils.getUserId();
         List<SysMenu> menus = menuService.selectMenuTreeByUserId(userId);
-        return AjaxResult.success(menuService.buildMenus(menus));
+        return RData.ok(menuService.buildMenus(menus));
     }
 
     // 获取用户密码自定义配置规则

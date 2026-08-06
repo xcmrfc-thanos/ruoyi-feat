@@ -8,7 +8,7 @@ import tech.smartboot.feat.cloud.annotation.Autowired;
 import tech.smartboot.feat.cloud.annotation.Bean;
 import tech.smartboot.feat.cloud.annotation.PostConstruct;
 
-import java.io.Reader;
+import java.io.InputStream;
 
 @Bean
 public class MapperXmlLoader {
@@ -46,9 +46,9 @@ public class MapperXmlLoader {
             "mapper/quartz/SysJobLogMapper.xml"
         };
         for (String xmlFile : xmlFiles) {
-            try (Reader reader = Resources.getResourceAsReader(xmlFile)) {
+            try (InputStream is = Resources.getResourceAsStream(xmlFile)) {
                 XMLMapperBuilder parser = new XMLMapperBuilder(
-                    reader, config, xmlFile, config.getSqlFragments());
+                    is, config, xmlFile, config.getSqlFragments());
                 parser.parse();
             }
         }

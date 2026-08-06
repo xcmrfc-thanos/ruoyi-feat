@@ -13,7 +13,9 @@ import java.util.Map;
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.config.RuoYiConfig;
 import com.ruoyi.common.core.controller.BaseController;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
+import com.ruoyi.common.core.domain.result.AvatarResult;
+import com.ruoyi.common.core.domain.result.ProfileResult;
 import com.ruoyi.common.core.domain.entity.SysUser;
 import com.ruoyi.common.core.domain.model.LoginUser;
 import com.ruoyi.common.enums.BusinessType;
@@ -46,14 +48,16 @@ public class SysProfileController extends BaseController
      * 个人信息
      */
     @RequestMapping(method = RequestMethod.GET)
-    public AjaxResult profile()
+    public ProfileResult profile()
     {
         LoginUser loginUser = getLoginUser();
         SysUser user = loginUser.getUser();
-        AjaxResult ajax = AjaxResult.success(user);
-        ajax.put("roleGroup", userService.selectUserRoleGroup(loginUser.getUsername()));
-        ajax.put("postGroup", userService.selectUserPostGroup(loginUser.getUsername()));
-        return ajax;
+        ProfileResult result = new ProfileResult();
+        result.success();
+        result.setData(user);
+        result.setRoleGroup(userService.selectUserRoleGroup(loginUser.getUsername()));
+        result.setPostGroup(userService.selectUserPostGroup(loginUser.getUsername()));
+        return result;
     }
 
     /**
@@ -61,7 +65,7 @@ public class SysProfileController extends BaseController
      */
     @Log(title = "个人信息", businessType = BusinessType.UPDATE)
     @RequestMapping(method = RequestMethod.PUT)
-    public AjaxResult updateProfile(SysUser user)
+    public R updateProfile(SysUser user)
     {
         LoginUser loginUser = getLoginUser();
         SysUser currentUser = loginUser.getUser();
@@ -91,7 +95,7 @@ public class SysProfileController extends BaseController
      */
     @Log(title = "个人信息", businessType = BusinessType.UPDATE)
     @RequestMapping(value = "/updatePwd", method = RequestMethod.PUT)
-    public AjaxResult updatePwd(JSONObject params)
+    public R updatePwd(JSONObject params)
     {
         String oldPassword = params.getString("oldPassword");
         String newPassword = params.getString("newPassword");
@@ -124,7 +128,7 @@ public class SysProfileController extends BaseController
      */
     @Log(title = "用户头像", businessType = BusinessType.UPDATE)
     @RequestMapping(value = "/avatar", method = RequestMethod.POST)
-    public AjaxResult avatar(HttpRequest request) throws Exception
+    public AvatarResult avatar(HttpRequest request) throws Exception
     {
         Part file = request.getPart("file");
         if (file != null && file.getSize() > 0)
@@ -138,14 +142,16 @@ public class SysProfileController extends BaseController
                 {
                     FileUtils.deleteFile(RuoYiConfig.getProfile() + FileUtils.stripPrefix(oldAvatar));
                 }
-                AjaxResult ajax = AjaxResult.success();
-                ajax.put("imgUrl", avatar);
-                // 更新缓存用户头像
+                AvatarResult result = new AvatarResult();
+                result.success();
+                result.setImgUrl(avatar);
                 loginUser.getUser().setAvatar(avatar);
                 tokenService.setLoginUser(loginUser);
-                return ajax;
+                return result;
             }
         }
-        return error("上传图片异常，请联系管理员");
+        AvatarResult result = new AvatarResult();
+        result.error("上传图片异常，请联系管理员");
+        return result;
     }
 }

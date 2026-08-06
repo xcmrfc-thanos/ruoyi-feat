@@ -45,7 +45,7 @@ public class RedisCacheService implements ICacheService {
         if (json == null) {
             return null;
         }
-        return (T) JSON.parseObject(json, Object.class, JSONReader.Feature.SupportAutoType);
+        return (T) JSON.parseObject(json, Object.class, JSONReader.Feature.SupportClassForName);
     }
 
     private int toSeconds(Integer timeout, TimeUnit unit) {

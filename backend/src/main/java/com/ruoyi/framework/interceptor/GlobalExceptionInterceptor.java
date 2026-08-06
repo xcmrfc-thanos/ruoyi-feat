@@ -5,7 +5,7 @@ import cn.dev33.satoken.exception.NotPermissionException;
 import cn.dev33.satoken.exception.NotRoleException;
 import com.alibaba.fastjson2.JSON;
 import com.ruoyi.common.constant.HttpStatus;
-import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.core.domain.R;
 import com.ruoyi.common.exception.ServiceException;
 import com.ruoyi.common.exception.DemoModeException;
 import tech.smartboot.feat.core.server.HttpResponse;
@@ -19,7 +19,7 @@ import java.util.concurrent.CompletableFuture;
 /**
  * 路由级全局异常拦截器（最外层）。
  * <p>
- * 捕获整条调用链抛出的 Throwable，映射为统一 {@link AjaxResult} JSON 写回响应：
+ * 捕获整条调用链抛出的 Throwable，映射为统一 {@link R} JSON 写回响应：
  * <ul>
  *   <li>{@link NotLoginException} -&gt; 401</li>
  *   <li>{@link NotPermissionException} / {@link NotRoleException} -&gt; 403</li>
@@ -65,7 +65,7 @@ public class GlobalExceptionInterceptor implements Interceptor {
         if (msg == null || msg.isEmpty()) {
             msg = "操作失败";
         }
-        AjaxResult ajax = AjaxResult.error(code, msg);
+        R ajax = R.fail(code, msg);
         byte[] bytes = JSON.toJSONBytes(ajax);
         HttpResponse response = context.Response;
         response.setContentType("application/json;charset=utf-8");
