@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
  * <p>消费者统一注入 {@link RedisCache}，由其在 @PostConstruct 阶段按
  * {@code ruoyi.cache.mode}（feat.yaml）选择后端：</p>
  * <ul>
- *   <li>{@code memory}（默认）→ {@link MemoryCacheService}，进程内 ConcurrentHashMap，零依赖。</li>
+ *   <li>{@code memory}（默认）→ {@link MemoryCacheService}，进程内 Caffeine 缓存，带容量上限与自动过期清理。</li>
  *   <li>{@code redis} → {@link RedisCacheService}，基于 Redisun，多实例共享。</li>
  * </ul>
  *
@@ -38,8 +38,14 @@ public class RedisCache implements ICacheService {
     @Value("${feat.redis.password:}")
     private String redisPassword;
 
+    @Value("${feat.redis.username:default}")
+    private String redisUsername;
+
     @Value("${feat.redis.database:0}")
     private int redisDatabase;
+
+    @Value("${ruoyi.cache.memory.max-size:10000}")
+    private int memoryMaxSize;
 
     private ICacheService backend;
 
@@ -55,8 +61,16 @@ public class RedisCache implements ICacheService {
         this.redisPassword = redisPassword;
     }
 
+    public void setRedisUsername(String redisUsername) {
+        this.redisUsername = redisUsername;
+    }
+
     public void setRedisDatabase(int redisDatabase) {
         this.redisDatabase = redisDatabase;
+    }
+
+    public void setMemoryMaxSize(int memoryMaxSize) {
+        this.memoryMaxSize = memoryMaxSize;
     }
 
     @PostConstruct
@@ -66,14 +80,18 @@ public class RedisCache implements ICacheService {
                 opt.setAddress(redisAddress);
                 if (redisPassword != null && !redisPassword.isEmpty()) {
                     opt.setPassword(redisPassword);
+                    // Redisun 1.4.0 的 HELLO 命令要求 AUTH 必须同时提供 username 与 password，
+                    // 否则服务端会把 password 当成 username，把 SETNAME 当成 password，
+                    // 进而抛出 ERR Syntax error in HELLO option 'redisun'。
+                    opt.setUsername(redisUsername == null || redisUsername.isEmpty() ? "default" : redisUsername);
                 }
                 opt.setDatabase(redisDatabase);
             });
             backend = new RedisCacheService(redisun);
             System.out.println("[RedisCache] mode=redis, address=" + redisAddress);
         } else {
-            backend = new MemoryCacheService();
-            System.out.println("[RedisCache] mode=memory (in-process)");
+            backend = new MemoryCacheService(memoryMaxSize);
+            System.out.println("[RedisCache] mode=memory (in-process), maxSize=" + memoryMaxSize);
         }
     }
 

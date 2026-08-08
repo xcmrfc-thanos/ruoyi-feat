@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit;
  *
  * <p>提供两种实现，通过 feat.yaml {@code ruoyi.cache.mode} 切换：</p>
  * <ul>
- *   <li>{@code memory}（默认）：{@link MemoryCacheService}，进程内 ConcurrentHashMap，单实例零依赖。</li>
+ *   <li>{@code memory}（默认）：{@link MemoryCacheService}，进程内 Caffeine 缓存，带容量上限与自动过期清理。</li>
  *   <li>{@code redis}：{@link RedisCacheService}，基于 Redisun，多实例共享。</li>
  * </ul>
  *

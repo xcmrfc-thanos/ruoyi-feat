@@ -1,6 +1,8 @@
 package com.ruoyi.common.core.cache;
 
 import com.alibaba.fastjson2.JSON;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import com.github.benmanes.caffeine.cache.Expiry;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -13,13 +15,30 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 /**
- * 进程内缓存实现（ConcurrentHashMap + 过期时间）。
+ * 进程内缓存实现（基于 Caffeine）。
  *
- * <p>单实例零依赖，开箱即用默认后端。</p>
+ * <p>相比原生 ConcurrentHashMap，增加了：</p>
+ * <ul>
+ *   <li>容量上限与 W-TinyLFU 驱逐策略，防止内存无限增长。</li>
+ *   <li>过期项自动清理（不仅仅是惰性清理）。</li>
+ *   <li>缓存命中率统计。</li>
+ * </ul>
  */
 public class MemoryCacheService implements ICacheService {
 
-    private final Map<String, Entry> store = new ConcurrentHashMap<>();
+    private final com.github.benmanes.caffeine.cache.Cache<String, Entry> cache;
+
+    public MemoryCacheService() {
+        this(10_000);
+    }
+
+    public MemoryCacheService(int maxSize) {
+        this.cache = Caffeine.newBuilder()
+                .maximumSize(Math.max(1, maxSize))
+                .expireAfter(new EntryExpiry())
+                .recordStats()
+                .build();
+    }
 
     private static final class Entry {
         final Object value;
@@ -35,6 +54,31 @@ public class MemoryCacheService implements ICacheService {
         }
     }
 
+    private static final class EntryExpiry implements Expiry<String, Entry> {
+        @Override
+        public long expireAfterCreate(String key, Entry entry, long currentTime) {
+            return toDuration(entry.expireAt);
+        }
+
+        @Override
+        public long expireAfterUpdate(String key, Entry entry, long currentTime, long currentDuration) {
+            return toDuration(entry.expireAt);
+        }
+
+        @Override
+        public long expireAfterRead(String key, Entry entry, long currentTime, long currentDuration) {
+            return currentDuration;
+        }
+
+        private long toDuration(long expireAt) {
+            if (expireAt <= 0) {
+                return Long.MAX_VALUE;
+            }
+            long remaining = expireAt - System.currentTimeMillis();
+            return remaining > 0 ? TimeUnit.MILLISECONDS.toNanos(remaining) : 0;
+        }
+    }
+
     private long toExpireAt(Integer timeout, TimeUnit unit) {
         if (timeout == null) {
             return 0L;
@@ -45,12 +89,11 @@ public class MemoryCacheService implements ICacheService {
 
     @SuppressWarnings("unchecked")
     private <T> T get(String key) {
-        Entry entry = store.get(key);
-        if (entry == null) {
-            return null;
-        }
-        if (entry.isExpired()) {
-            store.remove(key, entry);
+        Entry entry = cache.getIfPresent(key);
+        if (entry == null || entry.isExpired()) {
+            if (entry != null) {
+                cache.invalidate(key);
+            }
             return null;
         }
         return (T) entry.value;
@@ -63,7 +106,7 @@ public class MemoryCacheService implements ICacheService {
 
     @Override
     public <T> void setCacheObject(String key, T value, Integer timeout, TimeUnit unit) {
-        store.put(key, new Entry(value, toExpireAt(timeout, unit)));
+        cache.put(key, new Entry(value, toExpireAt(timeout, unit)));
     }
 
     @Override
@@ -73,19 +116,25 @@ public class MemoryCacheService implements ICacheService {
 
     @Override
     public boolean expire(String key, long timeout, TimeUnit unit) {
-        Entry entry = store.get(key);
+        Entry entry = cache.getIfPresent(key);
         if (entry == null || entry.isExpired()) {
+            if (entry != null) {
+                cache.invalidate(key);
+            }
             return false;
         }
         long millis = (unit == null ? TimeUnit.SECONDS : unit).toMillis(timeout);
-        store.put(key, new Entry(entry.value, System.currentTimeMillis() + millis));
+        cache.put(key, new Entry(entry.value, System.currentTimeMillis() + millis));
         return true;
     }
 
     @Override
     public long getExpire(String key) {
-        Entry entry = store.get(key);
+        Entry entry = cache.getIfPresent(key);
         if (entry == null || entry.isExpired()) {
+            if (entry != null) {
+                cache.invalidate(key);
+            }
             return 0L;
         }
         if (entry.expireAt == 0L) {
@@ -106,7 +155,7 @@ public class MemoryCacheService implements ICacheService {
 
     @Override
     public boolean deleteObject(String key) {
-        return store.remove(key) != null;
+        return cache.asMap().remove(key) != null;
     }
 
     @Override
@@ -196,9 +245,10 @@ public class MemoryCacheService implements ICacheService {
 
     @Override
     public Collection<String> keys(String pattern) {
+        cache.cleanUp();
         Pattern regex = Pattern.compile(toRegex(pattern));
         List<String> matched = new ArrayList<>();
-        for (String key : store.keySet()) {
+        for (String key : cache.asMap().keySet()) {
             if (regex.matcher(key).matches() && hasKey(key)) {
                 matched.add(key);
             }
@@ -221,5 +271,12 @@ public class MemoryCacheService implements ICacheService {
     @Override
     public String toJson(Object obj) {
         return JSON.toJSONString(obj);
+    }
+
+    /**
+     * 返回缓存统计信息（命中率、命中次数、未命中次数、当前条目数）。
+     */
+    public com.github.benmanes.caffeine.cache.stats.CacheStats stats() {
+        return cache.stats();
     }
 }
